@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "crons": [{ "path": "/api/ping", "schedule": "0 5 * * *" }],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "x-robots-tag", "value": "noindex, nofollow" },
+      { "key": "referrer-policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "x-content-type-options", "value": "nosniff" },
+      { "key": "x-frame-options", "value": "DENY" }
+    ] },
+    { "source": "/(tex|models)/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }] }
+  ]
+}
