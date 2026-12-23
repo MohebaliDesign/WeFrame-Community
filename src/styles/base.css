@@ -64,7 +64,7 @@ a { color: inherit; }
 
 #demo { position: fixed; bottom: 18px; inset-inline-start: 18px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; max-width: 300px; font-size: 13px; }
 #demo button { border: 0; background: rgba(248, 240, 222, .9); border-radius: 3px; padding: 3px 9px; min-height: 30px; box-shadow: 0 1px 3px rgba(50, 28, 10, .4); } #demo button[aria-pressed="true"] { background: var(--black); color: var(--yellow); }
-#demo small { font-size: 11px; line-height: 1.4; opacity: .8; }
+#demo small { font-size: 11px; line-height: 1.4; padding: 2px 7px; border-radius: 2px; background: rgba(248, 240, 222, .92); }
 @media (max-width: 1099px) { #demo { position: relative; inset: auto; margin: -170px auto 100px; justify-content: center; padding-inline: 12px; } }
 @media (max-width: 719px) {
   .tag { font-size: 13px; padding-inline: 9px; } #album-btn .tag { top: calc(100% + 8px); }
