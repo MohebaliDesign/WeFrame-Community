@@ -11,7 +11,7 @@ export const TAPES = {
 };
 export const TAPE_KEYS = Object.keys(TAPES);
 
-const HAND = 'Gulzar, serif';
+const HAND = 'Lalezar, sans-serif';
 const W = 1024;
 
 /* Side A: ruled lines for the title, stripes, and a hole where the reels show (cut in the model). */
@@ -22,7 +22,7 @@ export function drawSideA(style, { title = '', by = '' } = {}) {
   x.globalAlpha = 0.35; x.strokeStyle = t.ink; x.lineWidth = 2;
   for (const y of [98, 150]) { x.beginPath(); x.moveTo(140, y); x.lineTo(W - 40, y); x.stroke(); }
   x.globalAlpha = 1; x.fillStyle = t.ink;
-  x.font = '900 92px "Vazirmatn Variable", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('A', 78, 100);
+  x.font = '900 92px "Estedad Variable", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('A', 78, 100);
   x.direction = 'rtl'; x.textAlign = 'right'; x.textBaseline = 'alphabetic';
   fitText(x, title, 60, W - 210, HAND); x.fillText(title, W - 52, 88);
   if (by) { x.globalAlpha = 0.75; fitText(x, by, 40, W - 260, HAND); x.fillText(by, W - 52, 143); x.globalAlpha = 1; }
@@ -93,11 +93,11 @@ export function drawDial() {
     x.lineWidth = 3; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke();
     for (let i = 0; i <= n; i++) { const px = a + ((b - a) * i) / n, l = i % 10 ? (i % 5 ? 11 : 18) : 28; x.lineWidth = i % 10 ? 2 : 3.5; x.beginPath(); x.moveTo(px, y); x.lineTo(px, y + s * l); x.stroke(); }
   }
-  x.font = '700 38px "Vazirmatn Variable", sans-serif';
+  x.font = '700 38px "Estedad Variable", sans-serif';
   ['88', '91', '94', '97', '100', '103', '106', '108'].forEach((t, i) => x.fillText(t, a + ((b - a) * (i + 0.5)) / 8, 78));
-  x.font = '600 34px "Vazirmatn Variable", sans-serif'; x.fillStyle = '#7b2618';
+  x.font = '600 34px "Estedad Variable", sans-serif'; x.fillStyle = '#7b2618';
   ['رشت', 'شیراز', 'برلین', 'آبادان', 'وین', 'تبریز', 'کلن', 'بوشهر', 'پاریس'].forEach((t, i) => x.fillText(t, a + ((b - a) * (i + 0.5)) / 9, 252 - (i % 2 ? 0 : 6)));
-  x.font = '800 40px "Vazirmatn Variable", sans-serif'; x.fillStyle = '#3a2616'; x.direction = 'ltr';
+  x.font = '800 40px "Estedad Variable", sans-serif'; x.fillStyle = '#3a2616'; x.direction = 'ltr';
   x.fillText('FM', 90, 100); x.fillText('MW', 90, 214);
   grain(x, w, H, 0.12);
   return c;

@@ -63,8 +63,10 @@ save(load("kraft").convert("RGB"), "kraft", 80)
 for n, q in (("leather", 82), ("leather-n", 84), ("walnut", 84), ("walnut-n", 80)):
     save(load(n).convert("RGB"), n, q)
 twine()
-for k in range(3):
-    save(spread(load(f"peg-{k}")).resize((176, 504), Image.LANCZOS), f"peg-{k}", 90)
+save(load("paper").convert("RGB"), "paper", 80)
+for n in ("peg-0", "peg-1", "peg-2", "peg-3", "clip-0", "clip-1", "clip-2"):
+    save(spread(load(n)).resize((176, 504), Image.LANCZOS), n, 90)
+save(spread(load("turnbutton")), "turnbutton", 88)
 
 def melt(im, units, lo, hi, both=False, only_below=None):
     """Fade the piece of line that continues on the wall, so the live string can take over."""
@@ -82,7 +84,13 @@ f = np.asarray(load("fray").convert("RGBA")).copy()
 f[..., 3] = (f[..., 3] * np.clip((np.arange(f.shape[1]) / f.shape[1] - 0.45) / 0.1, 0, 1)[None, :]).astype(np.uint8)
 save(spread(Image.fromarray(f, "RGBA")), "fray", 90)
 on_wall("album", (960, 864))
+on_wall("shelf", (960, 864))
 on_wall("frame", (960, 785))
+on_wall("frame-nail", (960, 785))
+front = np.asarray(load("frame-front").convert("RGBA")).copy()
+front[505:865, 300:1020, 3] = 0  # the backing's own knob must not show in the empty window
+save(spread(Image.fromarray(front, "RGBA")), "frame-front", 88)
+save(spread(load("frame-back")), "frame-back", 88)
 try:
     save(load("radio-light").convert("RGB"), "radio-light", 84)
     save(load("cassette-ao").convert("L").convert("RGB"), "cassette-ao", 80)

@@ -1,6 +1,5 @@
-import '@fontsource/gulzar/index.css';
-import '@fontsource/reenie-beanie/index.css';
-import '@fontsource-variable/vazirmatn/index.css';
+import '@fontsource/lalezar/index.css';
+import '@fontsource-variable/estedad/index.css';
 import './styles/base.css';
 import './styles/layers.css';
 import { $, h, wait } from './lib/dom.js';
@@ -17,21 +16,24 @@ import { buildPeople } from './people/people.js';
 import { buildJoin } from './join/join.js';
 
 const t = fa.wall;
-let guests = [], me = mine.get(), torn = null, sayTimer;
+let guests = [], me = mine.get(), sayTimer;
+const torn = new Map(); // string -> its own button
 
 const ui = {
   busy: () => !!current(),
   place(k, b) { Object.assign($(`#${k}-btn`).style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); },
   say(k) { const e = $('#say'); e.textContent = t[k] || k; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 4600); },
+  /** Every torn string gets its own button, right where it broke. */
   torn(rope, at) {
-    const b = $('#tie');
-    torn = rope;
-    if (!rope) { b.hidden = true; return; }
-    const [x, y] = wall.toScreen(...at);
-    Object.assign(b.style, { left: `${Math.min(innerWidth - 90, Math.max(90, x))}px`, top: `${y}px` });
-    setTimeout(() => { if (torn === rope) b.hidden = false; }, 700);
-    ui.say('torn');
+    const [x, y] = wall.toScreen(...at), old = torn.get(rope), b = old || h('button', { class: 'btn tie', onclick: () => tie(rope) }, t.tie);
+    Object.assign(b.style, { left: `${Math.min(innerWidth - 80, Math.max(80, x))}px`, top: `${y}px` });
+    if (old) return;
+    torn.set(rope, b);
+    setTimeout(() => { if (torn.get(rope) === b) $('#ties').append(b); }, 700);
+    many();
+    ui.say(torn.size > 1 ? t.tornMore(torn.size) : 'torn');
   },
+  tied(rope) { torn.get(rope)?.remove(); torn.delete(rope); many(); },
   open: p => (p.guest.empty ? openJoin() : profile.open(p)),
   moved: p => moves.save(p.guest.id, p.moves),
 };
@@ -48,6 +50,11 @@ const join = buildJoin({
   onedited: async g => { guests = guests.map(o => (o.id === g.id ? g : o)); await hang(); wall.find(g.id); },
   onremoved: async id => { me = null; guests = guests.filter(g => g.id !== id); await hang(); ui.say(fa.join.removed); },
 });
+
+async function tie(rope) { await rope.tie(); if (!torn.size) ui.say('tied'); }
+/* Two or more: they can also be tied in one go, because some of them may be further down the wall. */
+function many() { const b = $('#tie-all'); b.hidden = torn.size < 2; b.textContent = t.tieAll(torn.size); }
+async function tieAll() { for (const r of [...torn.keys()].sort((a, b) => b.a[1] - a.a[1])) { tie(r); await wait(320); } }
 
 async function openJoin() {
   me = mine.get();
@@ -66,12 +73,12 @@ async function hang() {
 }
 
 function controls() {
-  $('#album-btn .tag').textContent = t.album; $('#about-btn .tag').textContent = t.about; $('#tie').textContent = t.tie;
+  $('#album-btn .tag').textContent = t.album; $('#about-btn .tag').textContent = t.about;
   $('#album-btn').onclick = () => album.open();
   $('#about-btn').onclick = () => { Sound.click(); show(about); };
   $('#people-btn').onclick = () => show(people, matchMedia('(pointer: fine)').matches ? { focus: people.search } : {});
   $('#join-btn').onclick = () => openJoin();
-  $('#tie').onclick = async () => { const r = torn; if (!r) return; await r.tie(); ui.say('tied'); };
+  $('#tie-all').onclick = tieAll;
   const m = $('#mute'), paint = () => { m.setAttribute('aria-pressed', String(Sound.muted)); m.setAttribute('aria-label', Sound.muted ? t.unmute : t.mute); };
   m.onclick = () => { Sound.mute(!Sound.muted); paint(); }; paint();
 }
@@ -90,7 +97,7 @@ async function start() {
   $('#fallback').hidden = true;
   let data;
   try {
-    const fonts = ['60px Gulzar', '62px "Reenie Beanie"', '800 60px "Vazirmatn Variable"', '600 34px "Vazirmatn Variable"'];
+    const fonts = ['60px Lalezar', '500 34px "Estedad Variable"', '700 34px "Estedad Variable"'];
     [data] = await Promise.all([api.wall(), Promise.race([Promise.all(fonts.map(f => document.fonts.load(f, 'سلام we 12'))), wait(6000)])]);
   } catch (e) { console.warn(e); stop(t.offline, start); return; }
   guests = data.guests;
@@ -105,6 +112,7 @@ async function start() {
     return;
   }
   document.body.classList.add('ready');
+  wall.warm().catch(() => {});
   hint();
   if (import.meta.env.VITE_DEMO === '1') (await import('./lib/demo-bar.js')).demoBar(wall);
 }

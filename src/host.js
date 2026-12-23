@@ -1,4 +1,5 @@
-import '@fontsource-variable/vazirmatn/index.css';
+import '@fontsource/lalezar/index.css';
+import '@fontsource-variable/estedad/index.css';
 import './styles/base.css';
 import './styles/layers.css';
 import './styles/host.css';

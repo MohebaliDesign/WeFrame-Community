@@ -3,30 +3,34 @@ import gsap from 'gsap';
 import { printVert, printFrag, shadowVert, shadowFrag } from './shaders.js';
 import { PRINT, jitter } from './layout.js';
 import { Z } from './rope.js';
+import { tape, clipOn } from './clips.js';
 
 const { w: W, h: H } = PRINT;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const front = new THREE.PlaneGeometry(W, H, 16, 20).translate(0, -H / 2, 0);
+const front = new THREE.PlaneGeometry(W, H, 28, 34).translate(0, -H / 2, 0);
 const under = new THREE.PlaneGeometry(W, H, 10, 12).translate(0, -H / 2, 0);
 
 /* One hanging print: paper, pegs and shadow, plus a small pendulum. */
 export class Print {
   constructor(wall, guest, image, i) {
     this.wall = wall; this.guest = guest; this.i = i;
-    Object.assign(this, { x: 0, y: 0, a: 0, va: 0, b: 0, vb: 0, u: 0.5, up: 0, vx: 0, vy: 0, tx: 0, ty: 0, jx: 0, jy: 0, busy: false, rope: null, stuck: false, fly: false, wear: 0 });
+    Object.assign(this, { x: 0, y: 0, a: 0, va: 0, b: 0, vb: 0, u: 0.5, up: 0, vx: 0, vy: 0, tx: 0, ty: 0, jx: 0, jy: 0, busy: false, rope: null, stuck: false, fly: false });
     const s = this.seed = guest.seed ?? i, r = k => jitter(s, k);
-    this.pegs = r(2.3) > 0.66 ? 2 : 1;
+    // mostly wooden pegs; now and then whatever was lying around: a binder clip, a safety pin, a paper clip
+    this.clip = r(21.7) < 0.68 ? null : Math.floor(r(23.1) * 3);
+    this.pegs = this.clip === 0 ? 1 : r(2.3) > 0.62 ? 2 : 1;
     this.rest = (r(4.1) - 0.5) * 0.075;
     this.z = Z + 0.012 + (i % 7) * 0.006;
     const M = wall.mats, big = r(6.7) > 0.7 ? 1.9 : 1;
     this.fold = {
+      uTop: { value: 0.1 }, uCrum: { value: new THREE.Vector3(r(31.1), r(32.3), r(33.7)) },
       uSwing: { value: 0 }, uTwist: { value: 0 }, uPegs: { value: this.pegs }, uFlat: { value: 0 },
       uRoll: { value: (r(3.3) - 0.35) * 0.13 }, uCurl: { value: new THREE.Vector3(0.05 + r(1.1) * 0.17 * big, 0.04 + r(1.9) * 0.15 * big, r(5.2) - 0.5) },
     };
     const turn = r(8.8) * 6.283;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: printVert, fragmentShader: printFrag, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { ...this.fold, uMap: { value: image }, uBack: M.back, uCrumple: M.crumple, uEye: M.eye, uWear: { value: 0.2 }, uGloss: { value: 0.8 + r(9.1) * 0.7 }, uBright: { value: 1 }, uSeed: { value: new THREE.Vector4(r(1.3), r(1.7), Math.cos(turn), Math.sin(turn)) } },
+      uniforms: { ...this.fold, uMap: { value: image }, uBack: M.back, uCrumple: M.crumple, uEye: M.eye, uGloss: { value: 0.8 + r(9.1) * 0.7 }, uBright: { value: 1 }, uSeed: { value: new THREE.Vector4(r(1.3), r(1.7), Math.cos(turn), Math.sin(turn)) } },
     });
     this.o = new THREE.Group();
     this.k = new THREE.Group();
@@ -43,32 +47,32 @@ export class Print {
     this.shade.frustumCulled = false;
     this.o.add(this.shade);
     this.pins = (this.pegs === 2 ? [-0.62, 0.62] : [0]).map((x, k) => {
-      const v = Math.floor(r(k + 12.4) * 3), g = new THREE.Group();
-      const peg = wall.sprite(M.pegs[v], 0.345, 0.988, 3, g), sh = wall.sprite(M.pegShadows[v], 0.345, 0.988, 0.2, g);
+      const v = this.clip === null ? Math.floor(r(k + 12.4) * M.pegs.length) : 0, set = this.clip === null ? M.pegs[v] : M.clips[this.clip], g = new THREE.Group();
+      const peg = wall.sprite(set.mat, 0.345, 0.988, 3, g), sh = wall.sprite(set.shadow, 0.345, 0.988, 0.2, g);
       peg.position.set(0, 0.262, 0.07);
       sh.position.set(0.19, 0.05, -0.2);
+      const lean = (r(k + 14.2) - 0.5) * 0.16;
       g.position.x = x;
-      g.rotation.z = (r(k + 14.2) - 0.5) * 0.16;
+      g.rotation.z = lean;
+      g.visible = false;
       this.o.add(g);
-      return { g, peg, sh };
+      return { g, peg, sh, set, lean, side: k ? 1 : -1 };
     });
-    this.tape = wall.sprite(M.tape, 0.92, 0.29, 3, this.o);
-    this.tape.position.set(0, -0.03, 0.05);
-    this.tape.rotation.z = (r(5) - 0.5) * 0.2;
-    this.tape.visible = false;
+    this.tape = null;
     wall.scene.add(this.o);
     this.age(guest.moves || 0, true);
     this.order(i);
   }
 
-  dispose() { this.wall.scene.remove(this.o); this.mat.uniforms.uMap.value.dispose(); this.mat.dispose(); this.shade.material.dispose(); }
+  dispose() { this.wall.scene.remove(this.o); this.mat.uniforms.uMap.value.dispose(); this.mat.dispose(); this.shade.material.dispose(); this.tape?.userData.drop(); }
 
-  /** Every move leaves the paper a little more creased. */
+  /** Every move crumples the paper a little more, but only at the top, where the clip or the tape held it. */
   age(moves, now) {
     this.moves = moves;
-    const v = Math.min(1, 0.16 + jitter(this.seed, 13.7) * 0.24 + moves * 0.075);
-    if (now) this.mat.uniforms.uWear.value = v;
-    else gsap.to(this.mat.uniforms.uWear, { value: v, duration: 0.6, ease: 'power2.out', onUpdate: () => this.wall.wake(0.1) });
+    const top = this.fold.uTop, v = Math.min(1, 0.07 + jitter(this.seed, 13.7) * 0.09 + moves * 0.21);
+    gsap.killTweensOf(top);
+    if (now) top.value = v;
+    else gsap.to(top, { value: v, duration: 0.34, ease: 'back.out(2.4)', onUpdate: () => this.wall.wake(0.1) });
   }
 
   order(rank) {
@@ -76,24 +80,68 @@ export class Print {
     const o = 2 + this.rank * 0.001, lifted = this.up > 0.02;
     this.sheet.renderOrder = o;
     this.shade.renderOrder = lifted ? o - 0.0002 : 0.3;
-    this.tape.renderOrder = o + 0.0004;
+    if (this.tape) { this.tape.userData.m.renderOrder = o + 0.0004; this.tape.userData.s.renderOrder = o + 0.0002; }
     this.pins.forEach(p => { p.peg.renderOrder = o + 0.0004; p.sh.renderOrder = lifted ? o - 0.0003 : 0.2; });
   }
 
-  hang(rope, u) {
+  /** `now` puts it there without the clips having to be seen closing. */
+  hang(rope, u, now) {
     this.rope = rope; this.u = u; this.stuck = false;
-    this.pins.forEach(p => { p.g.visible = true; });
-    this.tape.visible = false;
     const c = rope.at(u);
     if (!this.placed) { this.x = c[0]; this.y = c[1]; this.placed = true; }
     this.jx = this.x - c[0]; this.jy = this.y - c[1];
+    if (now) this.pins.forEach(p => { gsap.killTweensOf([p.g.position, p.g.rotation, p.peg.scale]); p.g.visible = true; p.g.position.y = p.g.position.z = 0; p.g.rotation.z = p.lean; p.peg.scale.set(1, 1, 1); });
+    else this.clipOn();
   }
-  stick() {
+  clipOn(worn) {
+    const { wall } = this;
+    this.pins.forEach((p, k) => clipOn(wall, p, 0.04 + k * 0.13, () => {
+      wall.sound.click(); wall.sound.paper();
+      this.vb += 1.5; this.va += p.side * 0.5;
+      this.rope?.shake(0.35);
+      if (k === this.pins.length - 1) worn?.();
+    }));
+  }
+  stick(worn) {
+    const { wall } = this, t = this.tape = tape(wall, this.seed + this.moves), T = wall.reduced ? 0.001 : 1, m = t.userData.mat.uniforms.uPeel;
     this.rope = null; this.stuck = true;
     this.pins.forEach(p => { p.g.visible = false; });
-    this.tape.visible = true;
     this.sa = clamp(this.a, -0.25, 0.25) || this.rest * 2;
-    this.vb += 2;
+    this.o.add(t);
+    t.rotation.z = (jitter(this.seed + this.moves, 5) - 0.5) * 0.3;
+    this.order();
+    // its left end touches first, then a thumb runs along it
+    m.value = 0.86;
+    gsap.timeline({ onUpdate: () => wall.wake(0.4) })
+      .fromTo(t.position, { x: 0, y: 0.5, z: 0.9 }, { y: -0.02, z: 0.03, duration: 0.24 * T, ease: 'power2.in' })
+      .add(() => { wall.sound.tape(); this.vb += 1.4; })
+      .to(m, { value: 0, duration: 0.3 * T, ease: 'power1.inOut' })
+      .add(() => worn?.());
+  }
+
+  /** Lets go of whatever holds it: clips spring open and drop, tape peels off and flutters down. */
+  letGo() {
+    const { wall } = this;
+    if (this.tape) {
+      const t = this.tape, m = t.userData.mat.uniforms.uPeel;
+      this.tape = null;
+      gsap.killTweensOf([t.position, m]);
+      t.userData.s.visible = false;
+      wall.sound.tape(true);
+      gsap.to(m, { value: 0.62, duration: wall.reduced ? 0 : 0.2, ease: 'power2.in' });
+      wall.falling.add(t, { vx: -0.7 - Math.random(), vy: 1.6, spin: 2.5 + Math.random() * 3, wait: 0.17 });
+    }
+    this.pins.forEach(p => {
+      gsap.killTweensOf([p.g.position, p.g.rotation, p.peg.scale]);
+      if (!p.g.visible) return;
+      const g = new THREE.Group(), sh = wall.sprite(p.set.shadow, 0.345, 0.988, 0.2, g), peg = wall.sprite(p.set.mat, 0.345, 0.988, 4, g);
+      peg.position.copy(p.peg.position); sh.position.copy(p.sh.position);
+      g.position.copy(p.g.position); g.rotation.copy(p.g.rotation);
+      this.o.add(g);
+      p.g.visible = false;
+      gsap.fromTo(peg.scale, { x: 1.35 }, { x: 1, duration: 0.18, ease: 'power2.in' });
+      wall.falling.add(g, { vx: p.side * (0.4 + Math.random() * 1.3), vy: 2.4 + Math.random(), spin: p.side * -(2 + Math.random() * 5) });
+    });
   }
   lift(on) {
     gsap.to(this, { up: on ? 1 : 0, duration: on ? 0.28 : 0.42, ease: on ? 'power2.out' : 'bounce.out', onComplete: () => this.order() });
@@ -103,14 +151,15 @@ export class Print {
   /** Walks by itself to a free place on another string. */
   travel(rope) {
     const { wall } = this, u = this.gap(rope), c = rope.at(u), s = [this.x, this.y], m = { t: 0 }, top = Math.max(s[1], c[1]) + 0.6;
-    this.rope = null; this.busy = true;
+    this.letGo();
+    this.rope = null; this.busy = true; this.stuck = false;
     this.order(++wall.top);
     this.lift(true);
     wall.wake(2);
     return gsap.to(m, {
       t: 1, duration: wall.reduced ? 0.01 : 0.95, ease: 'power2.inOut',
       onUpdate: () => { const t = m.t, i = 1 - t; this.tx = i * i * s[0] + i * t * (s[0] + c[0]) + t * t * c[0]; this.ty = i * i * s[1] + 2 * i * t * top + t * t * c[1]; },
-      onComplete: () => { this.busy = false; this.lift(false); this.hang(rope, u); wall.sound.click(); wall.sound.pluck(2); wall.wake(3); },
+      onComplete: () => { this.busy = false; this.lift(false); this.hang(rope, u); wall.sound.pluck(2); wall.wake(3); },
     });
   }
   gap(rope) {
@@ -131,6 +180,7 @@ export class Print {
       this.va += (this.tx - c[0]) * dt * 14;
       if (Math.hypot(this.tx - c[0], this.ty - c[1]) > 0.36) {
         const r = this.rope;
+        this.letGo();
         this.rope = null; this.vx = this.vy = 0;
         r.shake(0.9);
         if (r.load <= r.cap) r.over = 0;
@@ -196,9 +246,8 @@ export class Print {
     this.order(9000);
     wall.camHome();
     const tl = gsap.timeline({ onUpdate: () => wall.wake(0.3) });
-    this.pins.forEach(p => { tl.to(p.g.position, { y: 0.9, duration: T * 0.3, ease: 'power2.in' }, 0).set(p.g, { visible: false }, T * 0.3); });
-    tl.to(this.tape.position, { y: 0.9, duration: T * 0.3, ease: 'power2.in' }, 0).set(this.tape, { visible: false }, T * 0.3)
-      .to(this.shade.material.uniforms.uOpacity, { value: 0, duration: T * 0.5 }, 0)
+    this.letGo();
+    tl.to(this.shade.material.uniforms.uOpacity, { value: 0, duration: T * 0.5 }, 0)
       .to(this.fold.uFlat, { value: 1, duration: T * 0.7, ease: 'power1.inOut' }, T * 0.3)
       .to(this.fold.uSwing, { keyframes: [{ value: 0.5, duration: T * 0.35, ease: 'power2.out' }, { value: 0, duration: T * 0.6, ease: 'power2.inOut' }] }, 0)
       .to(o.position, { x: cx * wall.vw * s, y: y0 + cy * wall.vh * s + H / 2, z, duration: T, ease: 'power3.inOut' }, 0)
@@ -221,14 +270,11 @@ export class Print {
       .to(o.position, { x: c[0], y: c[1], z: this.z, duration: T, ease: 'power3.inOut' }, 0)
       .to(o.rotation, { z: this.back.r, duration: T, ease: 'power2.inOut' }, 0)
       .to(this.shade.material.uniforms.uOpacity, { value: 1, duration: T * 0.4 }, T * 0.6);
-    const on = this.stuck ? [this.tape] : this.pins.map(p => p.g);
-    on.forEach(p => { tl.set(p, { visible: true }, T * 0.7).to(p.position, { y: this.stuck ? -0.03 : 0, duration: T * 0.3, ease: 'power2.out' }, T * 0.7); });
     await tl;
     this.fly = false; this.busy = false;
     this.order(this.i);
     this.va += 0.9; this.vb += 1.4;
-    wall.sound.click();
-    if (this.rope) { this.rope.shake(0.5); wall.sound.pluck(this.i % 3); }
+    if (this.rope) { this.clipOn(); this.rope.shake(0.5); wall.sound.pluck(this.i % 3); } else this.stick();
     wall.wake(2);
   }
 }

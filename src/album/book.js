@@ -94,25 +94,25 @@ export class Book {
     x.fillStyle = '#efe3c8'; x.fillRect(-250, -165, 500, 330); x.shadowColor = 'transparent';
     x.strokeStyle = '#7b2618'; x.lineWidth = 3; x.strokeRect(-234, -149, 468, 298); x.lineWidth = 1; x.strokeRect(-226, -141, 452, 282);
     x.fillStyle = '#20130a'; x.textAlign = 'center'; x.direction = 'rtl';
-    x.font = '58px Gulzar, serif'; x.fillText(fa.album.plate[0], 0, -26);
-    x.font = '34px Gulzar, serif'; x.fillText(fa.album.plate[1], 0, 62);
+    x.font = '58px Lalezar, sans-serif'; x.fillText(fa.album.plate[0], 0, -26);
+    x.font = '34px Lalezar, sans-serif'; x.fillText(fa.album.plate[1], 0, 62);
     x.restore();
     return new THREE.MeshStandardMaterial({ map: this.tex(c), roughness: 0.9 });
   }
   title(c) {
     const x = c.getContext('2d'), t = fa.album;
     x.textAlign = 'center'; x.direction = 'rtl'; x.fillStyle = '#20130a';
-    x.font = '92px Gulzar, serif'; x.fillText(t.name, CW / 2 - 40, CH * 0.44);
-    x.font = '42px Gulzar, serif'; x.fillText(t.sub, CW / 2 - 40, CH * 0.58);
-    x.font = '58px "Reenie Beanie", cursive'; x.direction = 'ltr'; x.fillStyle = '#5b2a12'; x.fillText('we frame therefore we are', CW / 2 - 40, CH * 0.74);
+    x.font = '92px Lalezar, sans-serif'; x.fillText(t.name, CW / 2 - 40, CH * 0.44);
+    x.font = '42px Lalezar, sans-serif'; x.fillText(t.sub, CW / 2 - 40, CH * 0.58);
+    x.font = '58px Lalezar, sans-serif'; x.direction = 'ltr'; x.fillStyle = '#5b2a12'; x.fillText('we frame therefore we are', CW / 2 - 40, CH * 0.74);
   }
   /* Gold lettering pressed into the leather. */
   stamp() {
     const [c, x] = canvas(1024, 512);
     const g = x.createLinearGradient(0, 0, 1024, 512); g.addColorStop(0, '#f3d58a'); g.addColorStop(0.45, '#c79a4a'); g.addColorStop(0.6, '#f7e0a0'); g.addColorStop(1, '#a87a34');
     x.fillStyle = g; x.strokeStyle = g; x.textAlign = 'center'; x.direction = 'rtl';
-    x.font = '128px Gulzar, serif'; x.fillText(fa.album.name, 512, 250);
-    x.font = '800 50px "Vazirmatn Variable", sans-serif'; x.direction = 'ltr'; x.fillText('we frame.', 512, 400);
+    x.font = '128px Lalezar, sans-serif'; x.fillText(fa.album.name, 512, 250);
+    x.font = '54px Lalezar, sans-serif'; x.direction = 'ltr'; x.fillText('we frame.', 512, 400);
     x.lineWidth = 3; x.strokeRect(28, 28, 968, 456); x.lineWidth = 1.4; x.strokeRect(42, 42, 940, 428);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), new THREE.MeshStandardMaterial({ map: this.tex(c), transparent: true, metalness: 0.55, roughness: 0.38, emissive: '#5a3a10', emissiveIntensity: 0.35 }));
     m.position.set(-W / 2 - 0.1, 0.4, 0.16);

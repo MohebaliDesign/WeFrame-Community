@@ -35,23 +35,34 @@ export function grain(x, w, h, a) {
   x.restore();
 }
 
-/* The outline of an old print: knife-cut, or the wavy deckle edge of the fifties. */
-export function outline(x, w, h, kind, seed, m = 3) {
-  const step = w / 34, amp = w * 0.0052;
-  x.beginPath();
-  const pts = [];
+/* The outline every print shares: cut by hand with a paper knife, so almost straight and a touch soft at the corners. */
+export function outline(x, w, h, seed, m = 3) {
+  const pts = [], r = w * 0.008;
   const run = (x0, y0, x1, y1, k) => {
-    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.round(len / step) * 6, nx = (y1 - y0) / len, ny = -(x1 - x0) / len;
+    const len = Math.hypot(x1 - x0, y1 - y0), n = 60, nx = (y1 - y0) / len, ny = -(x1 - x0) / len;
     for (let i = 0; i < n; i++) {
-      const t = i / n, soft = Math.min(1, Math.min(t, 1 - t) * 30);
-      const off = kind === 'deckle' ? amp * Math.cos((i / 6) * Math.PI * 2) * soft + amp * 0.5 * (jitter(i >> 3, k + seed) - 0.5) : amp * 0.25 * Math.sin(t * 9 + k * 4 + seed);
+      const t = i / n, off = w * 0.0013 * Math.sin(t * 9 + k * 4 + seed) + w * 0.0009 * (jitter(i, k + seed) - 0.5);
       pts.push([x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off]);
     }
   };
-  const r = kind === 'deckle' ? 0 : w * 0.009;
-  run(m + r, m + 1, w - m - r, m + 1, 1); run(w - m - 1, m + r, w - m - 1, h - m - r, 2); run(w - m - r, h - m - 1, m + r, h - m - 1, 3); run(m + 1, h - m - r, m + 1, m + r, 4);
+  x.beginPath();
+  run(m + r, m, w - m - r, m, 1); run(w - m, m + r, w - m, h - m - r, 2); run(w - m - r, h - m, m + r, h - m, 3); run(m, h - m - r, m, m + r, 4);
   pts.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
   x.closePath();
+}
+
+/* Real paper under everything that is drawn: a scanned-looking sheet, laid in at its own size. */
+let sheet = null;
+export const setPaper = img => { sheet = img; };
+export function paper(x, w, h, seed = 0, a = 1) {
+  x.fillStyle = '#fbf7ee';
+  x.fillRect(0, 0, w, h);
+  if (!sheet) return;
+  x.save();
+  x.globalAlpha = a;
+  const s = 640, ox = -Math.floor(jitter(seed, 2.7) * s), oy = -Math.floor(jitter(seed, 3.1) * s);
+  for (let i = ox; i < w; i += s) for (let j = oy; j < h; j += s) x.drawImage(sheet, i, j, s, s);
+  x.restore();
 }
 
 export function fitText(x, text, size, max, family, weight = '') {
@@ -62,28 +73,27 @@ export function fitText(x, text, size, max, family, weight = '') {
 
 const FILTERS = 'filter' in CanvasRenderingContext2D.prototype; // Safari has none
 const TONES = {
-  color: 'saturate(.80) contrast(.95) brightness(1.03) sepia(.10)',
+  color: 'saturate(.96) contrast(.98) brightness(1.06) sepia(.06)',
   bw: 'grayscale(1) contrast(1.08) brightness(1.02)',
   sepia: 'grayscale(1) sepia(.55) contrast(1.02) brightness(1.02)',
 };
 
 export const PW = 512, PH = 640;
-const HAND = 'Gulzar, serif';
+/* Two families for the whole site, Persian and Latin alike: one for names and titles, one for everything that is read. */
+export const TITLE = 'Lalezar, sans-serif', BODY = '"Estedad Variable", sans-serif';
 
 /** The front of a guest's print. `picture` is an image, or null for the empty place. */
 export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture = null, empty = null, scale = 1 }) {
   const [c, x] = canvas(PW * scale, PH * scale);
   x.scale(scale, scale);
-  const deckle = jitter(seed, 7) > 0.42;
-  outline(x, PW, PH, deckle ? 'deckle' : 'cut', seed);
+  outline(x, PW, PH, seed);
   x.save();
   x.clip();
+  paper(x, PW, PH, seed);
   const age = jitter(seed, 11);
-  x.fillStyle = `rgb(${244 - age * 8},${236 - age * 12},${218 - age * 20})`;
-  x.fillRect(0, 0, PW, PH);
-  const e = x.createRadialGradient(PW / 2, PH / 2, PH * 0.32, PW / 2, PH / 2, PH * 0.76);
-  e.addColorStop(0, 'rgba(158,112,52,0)');
-  e.addColorStop(1, `rgba(158,112,52,${0.16 + age * 0.16})`);
+  const e = x.createRadialGradient(PW / 2, PH / 2, PH * 0.40, PW / 2, PH / 2, PH * 0.80);
+  e.addColorStop(0, 'rgba(196,150,86,0)');
+  e.addColorStop(1, `rgba(196,150,86,${0.10 + age * 0.08})`);
   x.fillStyle = e;
   x.fillRect(0, 0, PW, PH);
 
@@ -100,10 +110,10 @@ export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture 
     // without filters, grey is made by blending instead
     if (!FILTERS && tone !== 'color') { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(m, y, s, s); }
     x.globalCompositeOperation = 'soft-light';
-    x.fillStyle = tone === 'color' ? 'rgba(236,178,92,.26)' : 'rgba(206,164,104,.26)';
+    x.fillStyle = tone === 'color' ? 'rgba(246,190,104,.22)' : 'rgba(206,164,104,.26)';
     x.fillRect(m, y, s, s);
     x.globalCompositeOperation = 'lighten';
-    x.fillStyle = 'rgb(44,34,27)';
+    x.fillStyle = 'rgb(38,30,26)';
     x.fillRect(m, y, s, s);
     x.globalCompositeOperation = 'source-over';
   } else {
@@ -118,13 +128,13 @@ export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture 
     x.beginPath(); x.moveTo(cx - 44, cy + 2); x.lineTo(cx + 45, cy - 2); x.moveTo(cx - 1, cy - 45); x.lineTo(cx + 2, cy + 44); x.stroke();
     if (empty?.hint) {
       x.fillStyle = 'rgba(243,232,208,.80)'; x.textAlign = 'center'; x.direction = 'rtl';
-      fitText(x, empty.hint, 40, s - 60, HAND);
+      fitText(x, empty.hint, 38, s - 60, TITLE);
       x.fillText(empty.hint, cx, cy + 136);
     }
   }
   const v = x.createRadialGradient(PW / 2, y + s * 0.45, s * 0.34, PW / 2, y + s / 2, s * 0.82);
   v.addColorStop(0, 'rgba(30,17,4,0)');
-  v.addColorStop(1, 'rgba(30,17,4,.36)');
+  v.addColorStop(1, 'rgba(30,17,4,.24)');
   x.fillStyle = v;
   x.fillRect(m, y, s, s);
   grain(x, PW, y + s, 0.16);
@@ -137,20 +147,20 @@ export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture 
   x.direction = 'rtl';
   x.fillStyle = '#2b241d';
   const line = words.filter(Boolean).join('، ');
-  fitText(x, name, line ? 54 : 60, PW - 70, HAND);
-  x.fillText(name, PW / 2, y + s + (line ? 72 : 86));
+  fitText(x, name, line ? 56 : 62, PW - 76, TITLE);
+  x.fillText(name, PW / 2, y + s + (line ? 68 : 88));
   if (line) {
     x.fillStyle = '#5d4c38';
-    fitText(x, line, 36, PW - 62, HAND);
-    x.fillText(line, PW / 2, y + s + 125);
+    fitText(x, line, 31, PW - 70, BODY, 500);
+    x.fillText(line, PW / 2, y + s + 117);
   }
-  grain(x, PW, PH, 0.09);
+  grain(x, PW, PH, 0.05);
   // thumbed corners
   for (const [cx, cy, k] of [[0, PH, 21], [PW, PH, 22], [PW, 0, 23], [0, 0, 24]]) {
-    const a = jitter(seed, k) * 0.32;
+    const a = jitter(seed, k) * 0.16;
     const g = x.createRadialGradient(cx, cy, 4, cx, cy, 60 + 70 * jitter(seed, k + 5));
-    g.addColorStop(0, `rgba(120,78,34,${a})`);
-    g.addColorStop(1, 'rgba(120,78,34,0)');
+    g.addColorStop(0, `rgba(150,104,54,${a})`);
+    g.addColorStop(1, 'rgba(150,104,54,0)');
     x.fillStyle = g;
     x.fillRect(0, 0, PW, PH);
   }
@@ -178,17 +188,17 @@ export function drawSign(photo) {
   x.direction = 'ltr';
   x.textAlign = 'left';
   x.fillStyle = '#fbf6ea';
-  x.font = '800 128px "Vazirmatn Variable", sans-serif';
+  x.font = `132px ${TITLE}`;
   x.textBaseline = 'alphabetic';
-  if ('letterSpacing' in x) x.letterSpacing = '-5px';
+  if ('letterSpacing' in x) x.letterSpacing = '-1px';
   x.fillText('we', 262, 178);
   x.fillText('frame', 262, 276);
   const w = x.measureText('frame').width;
   if ('letterSpacing' in x) x.letterSpacing = '0px';
   x.fillStyle = '#F9DE60';
   x.beginPath(); x.arc(262 + w + 16, 264, 13, 0, 7); x.fill();
-  x.font = '62px "Reenie Beanie", cursive';
-  x.fillText('Design Community', 452, 176);
+  x.font = `600 34px ${BODY}`;
+  x.fillText('Design Community', 440, 172);
   // reflection of the window on the glass
   x.globalCompositeOperation = 'screen';
   const r = x.createLinearGradient(0, 0, 420, 400);

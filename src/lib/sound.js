@@ -95,6 +95,7 @@ export const Sound = (() => {
     creak(g = 1) { if (muted || !boot()) return; const t = ctx.currentTime; for (let i = 0; i < 7; i++) hit(out, t + i * .035 + Math.random() * .02, { d: .03, g: .05 * g, freq: 500 + Math.random() * 500, type: 'bandpass' }); },
     snap() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .09, g: .5, freq: 1500, type: 'bandpass' }); tone(out, t, 45, { d: .35, g: .28, bend: -9, cut: 1600 }); },
     paper() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .16, g: .06, freq: 3800, type: 'bandpass' }); hit(out, t + .07, { d: .13, g: .045, freq: 5200, type: 'bandpass' }); },
+    tape(off) { if (muted || !boot()) return; const t = ctx.currentTime, n = off ? 9 : 6; for (let i = 0; i < n; i++) hit(out, t + i * 0.022 + Math.random() * 0.01, { d: 0.035, g: (off ? 0.10 : 0.05) * (0.6 + Math.random() * 0.6), freq: 1900 + i * 260, type: 'bandpass' }); },
     clunk() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .05, g: .3, freq: 900, type: 'bandpass' }); tone(out, t, 38, { type: 'sine', d: .09, g: .3, bend: -5, cut: 500 }); },
     fuzz() { if (muted || !boot()) return; const t = ctx.currentTime; if (t - fz < .06) return; fz = t; hit(out, t, { d: .12, g: .05, freq: 900 + Math.random() * 2600, type: 'bandpass' }); },
     volume(v) { level = v; if (bus) bus.gain.setTargetAtTime(.15 + v * .75, ctx.currentTime, .05); },

@@ -1,11 +1,11 @@
-import { canvas, grain, fitText } from '../wall/textures.js';
+import { canvas, grain, fitText, BODY, TITLE } from '../wall/textures.js';
 import { jitter } from '../wall/layout.js';
 
 /* Album pages are drawn once each: kraft card, a creased hinge by the spine, prints in photo corners, ink underneath. */
 export const PAGE = { w: 9.6, h: 8.2 };
 const S = 118; // canvas pixels per unit
 export const CW = Math.round(PAGE.w * S), CH = Math.round(PAGE.h * S);
-const HAND = 'Gulzar, serif';
+const HAND = BODY;
 const HINGE = 1.0 * S;
 
 /* Where prints can sit on a page, in units from the outer top corner: [centre x, centre y, room w, room h]. */

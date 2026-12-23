@@ -72,6 +72,8 @@ export class Rope {
   get load() { let n = 0; for (const p of this.wall.prints) if (p.rope === this) n++; return n; }
 
   dispose() {
+    if (this.torn) this.wall.ui.tied(this);
+    gsap.killTweensOf([this.t, this.tying].filter(Boolean));
     const all = [this.line, this.shade, ...this.nails.flatMap(o => [o.n, o.s]), this.knot, this.knotShade, ...(this.ends || [])].filter(Boolean);
     this.wall.scene.remove(...all);
     this.line.geometry.dispose(); this.shade.geometry.dispose();
@@ -106,7 +108,6 @@ export class Rope {
 
   tear(u) {
     const i = clamp(Math.round(u * SEG), 5, SEG - 5), { wall } = this;
-    const at = [this.p[i * 2], this.p[i * 2 + 1]];
     wall.sound.snap();
     navigator.vibrate?.([20, 30, 40]);
     this.torn = i;
@@ -120,14 +121,17 @@ export class Rope {
     this.ends = [0, 1].map(k => { const o = wall.sprite(wall.mats.fray, 1.78, 1.186, 1.5); o.userData.k = k; return o; });
     wall.ropes.forEach(r => r !== this && r.shake(0.4));
     wall.wake(5);
-    wall.ui.torn(this, at);
+    wall.ui.torn(this, this.gap());
   }
+
+  /** Where the two ends will meet again; the button to tie this string sits there. */
+  gap() { const t = (this.torn || SEG / 2) / SEG; return [mix(this.a[0], this.b[0], t), mix(this.a[1], this.b[1], t)]; }
 
   /** Both ends are drawn together and tied. The prints that made it too heavy walk to a string with room. */
   async tie() {
     const { wall } = this, i = this.torn;
     if (!i || this.tying) return;
-    wall.ui.torn(null);
+    wall.ui.tied(this);
     const mine = this.prints, extra = mine.filter(p => p.home !== this).slice(-(mine.length - this.cap));
     while (mine.length - extra.length > this.cap) extra.push(mine.filter(p => !extra.includes(p)).pop());
     this.tying = { t: 0 };

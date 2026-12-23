@@ -53,7 +53,7 @@
 .lead { font: 400 23px/2 var(--hand); text-wrap: pretty; }
 .letter li { padding-inline-start: 22px; position: relative; } .letter li + li { margin-top: 4px; }
 .letter li::before { content: ""; position: absolute; inset-inline-start: 2px; top: .72em; width: 7px; height: 7px; border-radius: 50%; background: var(--brick); }
-.latin { font: 400 34px/1.1 "Reenie Beanie", cursive; text-align: center; margin-top: 30px !important; }
+.latin { font: 400 34px/1.1 var(--hand); text-align: center; margin-top: 30px !important; }
 
 /* ---- Everyone ---- */
 .cards { width: min(100%, 860px); padding: clamp(20px, 4vw, 38px); background: #efe5cf url(../../public/tex/kraft.webp); background-blend-mode: soft-light; border-radius: 4px; box-shadow: 0 18px 44px rgba(20, 8, 0, .45); display: grid; gap: 16px; opacity: 0; transform: translateY(22px); transition: opacity .3s, transform .5s var(--out); align-self: start; }

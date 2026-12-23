@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { plan, PRINT } from './layout.js';
-import { load, tex, canvas, drawPrint, drawSign, PW, PH } from './textures.js';
+import { plan, decorate, PRINT } from './layout.js';
+import { load, tex, setPaper, drawPrint, drawSign, PW, PH } from './textures.js';
 import { flatVert, flatFrag, blobFrag, wallVert, wallFrag, ropeVert } from './shaders.js';
 import { Rope } from './rope.js';
 import { Print } from './print.js';
+import { Falling } from './clips.js';
 
 const FOV = 24;
 const T = import.meta.env.BASE_URL + 'tex/';
@@ -22,33 +23,39 @@ export class Wall {
   }
 
   async init() {
-    const names = ['wall', 'crumple', 'letter', 'twine', 'nail', 'knot', 'fray', 'album', 'frame', 'peg-0', 'peg-1', 'peg-2'];
+    const names = ['wall', 'crumple', 'letter', 'twine', 'nail', 'knot', 'fray', 'album', 'frame', 'paper', 'peg-0', 'peg-1', 'peg-2', 'peg-3', 'clip-0', 'clip-1', 'clip-2', 'tape-0', 'tape-1'];
     const got = await Promise.all(names.map(n => load(`${T}${n}.webp`))), img = Object.fromEntries(names.map((n, i) => [n, got[i]]));
+    setPaper(img.paper);
     const r = this.r = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.outputColorSpace = THREE.LinearSRGBColorSpace; // colours pass through untouched
-    r.setClearColor('#cfc4b2');
+    r.setClearColor('#dccdb2');
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(FOV, 1, 0.5, 120);
 
     const flat = (t, o = {}) => new THREE.ShaderMaterial({ vertexShader: flatVert, fragmentShader: flatFrag, transparent: true, depthTest: false, depthWrite: false, uniforms: { uMap: { value: t }, uAlpha: { value: 1 }, uBright: { value: 1 } }, ...o });
     const blob = (t, a, lod) => new THREE.ShaderMaterial({ vertexShader: flatVert, fragmentShader: blobFrag, transparent: true, depthTest: false, depthWrite: false, uniforms: { uMap: { value: t }, uAlpha: { value: a }, uLod: { value: lod } } });
     const twine = tex(img.twine); twine.wrapS = THREE.RepeatWrapping;
-    const crumple = tex(img.crumple, { repeat: true }), back = tex(img.letter), nail = tex(img.nail), knot = tex(img.knot), pegs = [0, 1, 2].map(i => tex(img[`peg-${i}`]));
+    const crumple = tex(img.crumple, { repeat: true }), back = tex(img.letter), nail = tex(img.nail), knot = tex(img.knot), held = n => { const t = tex(img[n]); return { mat: flat(t), shadow: blob(t, 0.62, 4) }; };
     this.mats = {
       crumple: { value: crumple }, back: { value: back }, eye: { value: new THREE.Vector3() },
       rope: new THREE.ShaderMaterial({ vertexShader: ropeVert, fragmentShader: flatFrag, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uMap: { value: twine }, uAlpha: { value: 1 }, uBright: { value: 0.97 } } }),
       nail: flat(nail), nailShadow: blob(nail, 0.6, 3.6), knot: flat(knot), knotShadow: blob(knot, 0.6, 3.6), fray: flat(tex(img.fray), { side: THREE.DoubleSide }),
-      pegs: pegs.map(t => flat(t)), pegShadows: pegs.map(t => blob(t, 0.62, 4)), tape: flat(tex(this.tapeStrip())),
+      pegs: [0, 1, 2, 3].map(i => held(`peg-${i}`)), clips: [0, 1, 2].map(i => held(`clip-${i}`)), tapes: [0, 1].map(i => tex(img[`tape-${i}`])),
     };
     const wallTex = tex(img.wall, { repeat: true, aniso: 4 });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: wallVert, fragmentShader: wallFrag, depthTest: false, depthWrite: false, uniforms: { uMap: { value: wallTex }, uCentre: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(1, 1) }, uTile: { value: 12 }, uTime: { value: 0 } } }));
     this.ground.renderOrder = -10;
     this.scene.add(this.ground);
+    this.flat = flat; this.blob = blob;
+    this.falling = new Falling(this);
+    this.stickers = new Map();
     this.album = this.sprite(flat(tex(img.album)), 1, 1, 0.5);
     this.frame = this.sprite(flat(tex(img.frame)), 1, 1, 0.52);
-    this.picture = this.sprite(flat(tex(drawSign(null))), 8.55 / 13.2, 4.0 / 10.8, 0.51, this.frame);
-    this.picture.position.y = -1.5 / 10.8;
+    this.picture = this.sprite(flat(tex(drawSign(null))), 7.56 / 13.2, 3.92 / 10.8, 0.51, this.frame);
+    this.picture.position.y = -1.45 / 10.8;
+    // what stays behind when the album or the frame is in someone's hands; fetched after the wall is up
+    this.bare = { album: 'shelf', frame: 'frame-nail' };
     this.input();
     addEventListener('resize', () => this.resize());
     addEventListener('scroll', () => this.wake(0.1), { passive: true });
@@ -62,16 +69,42 @@ export class Wall {
     return m;
   }
 
-  tapeStrip() {
-    const [c, x] = canvas(256, 80);
-    x.beginPath(); x.moveTo(6, 8); x.lineTo(250, 5);
-    for (let i = 0; i < 9; i++) x.lineTo(i % 2 ? 252 : 244, 12 + i * 7);
-    x.lineTo(5, 74);
-    for (let i = 0; i < 9; i++) x.lineTo(i % 2 ? 3 : 11, 68 - i * 7);
-    x.closePath();
-    x.fillStyle = 'rgba(214,190,140,.86)'; x.fill(); x.clip();
-    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(${i % 2 ? '255,250,225' : '120,90,40'},${Math.random() * 0.13})`; x.fillRect(Math.random() * 256, 0, 1 + Math.random() * 3, 80); }
-    return c;
+  /** Takes the album off its shelf or the frame off its nail, and puts it back. */
+  async take(what, away) {
+    const o = this[what], u = o.material.uniforms.uMap;
+    if (away) {
+      this.home ||= {};
+      this.home[what] ||= u.value;
+      if (typeof this.bare[what] === 'string') this.bare[what] = tex(await load(`${T}${this.bare[what]}.webp`));
+      u.value = this.bare[what];
+    } else if (this.home?.[what]) u.value = this.home[what];
+    if (what === 'frame') this.picture.visible = !away;
+    this.draw();
+  }
+  /** Fetched early so that nothing blinks at the first tap. */
+  async warm() { for (const k of ['album', 'frame']) if (typeof this.bare[k] === 'string') { const t = tex(await load(`${T}${this.bare[k]}.webp`)); this.r.initTexture(t); this.bare[k] = t; } }
+
+  /** Paper cut-outs on the bare parts of the wall. They are decoration: nothing waits for them. */
+  async paste() {
+    const list = decorate(this.L), key = list.map(s => s.name).join();
+    this.stickers.forEach((o, n) => { o.visible = false; if (!list.some(s => s.name === n)) o.userData.at = null; });
+    await Promise.all(list.map(async s => {
+      let o = this.stickers.get(s.name);
+      if (!o) {
+        const img = await load(`${T}st-${s.name}.webp`).catch(() => null);
+        if (!img || this.stickers.has(s.name)) return;
+        const t = tex(img), k = Math.max(img.width, img.height), w = img.width / k, h = img.height / k;
+        o = new THREE.Group();
+        const sh = this.sprite(this.blob(t, 0.42, 3), w, h, 0.03, o), m = this.sprite(this.flat(t), w, h, 0.04, o);
+        sh.position.set(0.025, -0.03, 0);
+        m.material.uniforms.uBright.value = 0.97;
+        this.scene.add(o);
+        this.stickers.set(s.name, o);
+      }
+      o.position.set(s.x, s.y, 0.01); o.rotation.z = s.turn; o.scale.setScalar(s.size); o.visible = true;
+    }));
+    if (key !== decorate(this.L).map(s => s.name).join()) return this.paste();
+    this.wake(0.2);
   }
 
   async setSign(url) {
@@ -87,7 +120,9 @@ export class Wall {
     const next = guests.map((g, i) => {
       const old = keep.get(g.id);
       if (old && old.guest.rev === g.rev) { keep.delete(g.id); old.i = i; old.guest = g; return old; }
-      return new Print(this, g, tex(drawPrint({ name: g.name, words: g.words, tone: g.tone, seed: g.seed, picture: pics[i], empty: g.empty, scale })), i);
+      const q = new Print(this, g, tex(drawPrint({ name: g.name, words: g.words, tone: g.tone, seed: g.seed, picture: pics[i], empty: g.empty, scale })), i);
+      q.fresh = this.prints.length > 0 && !g.empty; // someone who joins while we look is clipped on before our eyes
+      return q;
     });
     keep.forEach(p => { p.rope = null; p.dispose(); });
     this.prints = next;
@@ -117,19 +152,20 @@ export class Wall {
     this.frame.position.set(L.vw / 2 - a * 0.52 - m, -a * 0.425 + (L.phone ? 0.02 : 0.10), 0.02);
     this.ui.place('album', this.box(this.album, 0.17, 0.16)); this.ui.place('about', this.box(this.frame, 0.12, 0.10));
 
-    const key = L.ropes.map(r => r.count).join() + L.phone + L.cap + this.prints.map(p => p.guest.id).join();
+    const key = L.ropes.map(r => r.count).join() + L.ropes.map(r => r.cap).join() + L.phone + this.prints.map(p => p.guest.id).join();
     if (key !== this.planKey) {
       this.planKey = key;
       this.ropes.forEach(r => r.dispose());
-      this.ui.torn(null);
       let q = 0;
       this.ropes = L.ropes.map((o, i) => {
         const rope = new Rope(this, o, i);
         for (let j = 0; j < o.count; j++) {
           const p = this.prints[q++];
           p.home = rope; p.placed = false; p.stuck = false; p.rope = null;
+          if (p.tape) { p.o.remove(p.tape); p.tape.userData.drop(); p.tape = null; }
           p.u = o.count === 1 ? 0.5 : 0.5 + ((j + 0.5) / o.count - 0.5) * Math.min(1, (o.count * 2.7) / rope.len);
-          p.hang(rope, p.u);
+          p.hang(rope, p.u, !p.fresh);
+          p.fresh = false;
           p.a = (Math.random() - 0.5) * 0.4;
           p.order(q);
         }
@@ -138,7 +174,8 @@ export class Wall {
       // let the strings sag before anyone looks
       for (let i = 0; i < 50; i++) this.ropes.forEach(r => r.step(1 / 60));
       this.prints.forEach(p => { p.jx = p.jy = 0; });
-    } else this.ropes.forEach((r, i) => L.ropes[i] && r.move(L.ropes[i]));
+    } else this.ropes.forEach((r, i) => { if (!L.ropes[i]) return; r.move(L.ropes[i]); if (r.torn) this.ui.torn(r, r.gap()); });
+    this.paste();
     this.wake(3);
   }
 
@@ -172,6 +209,7 @@ export class Wall {
       for (const r of this.ropes) e = Math.max(e, r.step(d));
       for (const p of this.prints) e = Math.max(e, p.step(d));
     }
+    e = Math.max(e, this.falling.step(dt));
     const l = this.look, f = 1 - Math.exp(-dt * 5);
     l.x += (l.tx - l.x) * f; l.y += (l.ty - l.y) * f;
     if (Math.abs(l.tx - l.x) + Math.abs(l.ty - l.y) > 0.004) e = 1;
@@ -212,6 +250,7 @@ export class Wall {
     const grab = () => {
       off = [p.x - from.w[0], p.y - from.w[1]];
       this.hold = p; p.busy = true; p.tx = p.x; p.ty = p.y;
+      if (p.stuck) { p.letGo(); p.stuck = false; p.vx = p.vy = 0; }
       p.order(++this.top); p.lift(true);
       navigator.vibrate?.(8);
       cv.style.cursor = 'grabbing';
@@ -266,9 +305,9 @@ export class Wall {
     if (p.rope) { this.sound.pluck(0); this.wake(2); return; }
     let best = null;
     for (const r of this.ropes) { const c = r.nearest(p.tx, p.ty); if (!best || c.d < best.d) best = { ...c, r }; }
-    if (best && best.d < 1.2) { p.hang(best.r, best.u); this.sound.click(); this.sound.pluck(best.r.load); best.r.strain(); }
-    else { p.stick(); this.sound.paper(); }
-    if (!p.guest.empty) { p.age(p.moves + 1); this.ui.moved(p); }
+    const worn = () => { if (!p.guest.empty) { p.age(p.moves + 1); this.ui.moved(p); } };
+    if (best && best.d < 1.2) { p.rope = best.r; p.hang(best.r, best.u, true); p.pins.forEach(q => { q.g.visible = false; }); p.clipOn(worn); this.sound.pluck(best.r.load); best.r.strain(); }
+    else p.stick(worn);
     this.wake(3);
   }
 

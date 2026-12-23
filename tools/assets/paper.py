@@ -58,34 +58,63 @@ def fibres(n, seed, k):
     return blur(a, 0.7)
 
 
+def scratches(n, seed, k):
+    """Thin pale lines where the surface of old paper has cracked and shows its white core."""
+    rng = np.random.default_rng(seed)
+    a = np.zeros((n, n), np.float32)
+    for _ in range(k):
+        x, y, t, w = rng.random() * n, rng.random() * n, rng.random() * 7, rng.uniform(0.25, 1)
+        for _ in range(int(rng.integers(40, 420))):
+            t += rng.normal(0, 0.05) + (rng.normal(0, 0.9) if rng.random() < 0.02 else 0)
+            x += np.cos(t)
+            y += np.sin(t)
+            if rng.random() < 0.82:
+                a[int(y) % n, int(x) % n] = w
+    return blur(a, 0.6)
+
+
+def tooth(n, seed):
+    """The grain of uncoated paper: fine, even, with a little cloud in it."""
+    return 0.016 * noise(n, 1.0, 3.2, seed) + 0.008 * noise(n, 3, 14, seed + 1) + 0.005 * noise(n, 60, 500, seed + 2)
+
+
+def paper(n=1024):
+    """Tile for prints and index cards. Bright and warm; its age is in the surface, not in the colour."""
+    tx, ty, crack = crumple()
+    v = 1 + tooth(n, 61) - 0.010 * tx - 0.014 * ty
+    c = np.array([0.968, 0.950, 0.915], np.float32) * v[..., None]
+    c += scratches(n, 62, 70)[..., None] * 0.07
+    c -= fibres(n, 63, 420)[..., None] * np.array([0.07, 0.09, 0.12]) * 0.8
+    save("paper", c)
+
+
 def letter(w=1200, h=1600):
-    """A sheet of old writing paper that was folded in three to fit an envelope."""
+    """A clean sheet of old writing paper: bright in the middle, worn and a touch tan along the edges."""
     n = 1600
-    tx, ty, _ = [np.asarray(Image.fromarray(v).resize((n, n), Image.BICUBIC)) for v in crumple()]
+    tx, ty, crack = [np.asarray(Image.fromarray(v).resize((n, n), Image.BICUBIC)) for v in crumple()]
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    shade = -0.55 * tx - 0.75 * ty
-    v = 1 + 0.014 * shade + 0.010 * noise(n, 1.2, 5, 41) + 0.006 * noise(n, 120, 900, 42)
-    c = np.array([0.957, 0.925, 0.852], np.float32) * v[..., None]
-    c -= fibres(n, 3, 900)[..., None] * np.array([0.10, 0.14, 0.20]) * 0.55
-    for f in (0.335, 0.668):
-        d = (yy - f * n - 1.1 * noise(n, 90, 500, int(f * 1000))) / 1.0
-        c *= (1 - 0.055 * np.exp(-((d + 4) ** 2) / 90) + 0.030 * np.exp(-((d - 5) ** 2) / 60))[..., None]
-        c = c + (np.exp(-(d**2) / 2.2) * np.clip(0.5 + 0.5 * noise(n, 2, 12, 77), 0, 1))[..., None] * 0.05
-        c *= (1 + 0.012 * np.tanh(d / 260))[..., None]
+    v = 1 + tooth(n, 41) - 0.007 * tx - 0.010 * ty
+    c = np.array([0.978, 0.964, 0.935], np.float32) * v[..., None]
+    c -= fibres(n, 3, 700)[..., None] * np.array([0.06, 0.08, 0.11]) * 0.8
     c = c[:h, :w]
     e = np.minimum(np.minimum(xx[:h, :w], w - 1 - xx[:h, :w]), np.minimum(yy[:h, :w], h - 1 - yy[:h, :w]))
-    age = np.exp(-e / (60 + 16 * noise(n, 160, 900, 44)[:h, :w]).clip(25))[..., None]
-    c *= 1 - age * np.array([0.10, 0.17, 0.30])
+    ragged = (noise(n, 5, 60, 44) + 0.7 * noise(n, 60, 400, 45))[:h, :w]
+    age = np.exp(-e / (20 + 13 * ragged).clip(5))
+    patch = smooth(0.4, 2.0, noise(n, 14, 120, 46)[:h, :w]) * np.exp(-e / 90)
+    k = np.clip(0.85 * age + 0.35 * patch, 0, 1)[..., None]
+    c *= 1 - k * np.array([0.12, 0.19, 0.31])
+    c += scratches(n, 47, 110)[:h, :w, None] * (0.03 + 0.10 * np.exp(-e / 160))[..., None]
     save("letter", c)
 
 
 def kraft(n=1024):
     v = 1 + 0.030 * noise(n, 1.1, 4, 51) + 0.020 * noise(n, 3, 30, 52) + 0.025 * noise(n, 120, 700, 53)
-    c = np.array([0.655, 0.545, 0.405], np.float32) * v[..., None]
+    c = np.array([0.735, 0.610, 0.450], np.float32) * v[..., None]
     f, g = fibres(n, 8, 700), fibres(n, 9, 420)
     c += f[..., None] * np.array([0.20, 0.18, 0.15]) * 0.6 - g[..., None] * np.array([0.20, 0.20, 0.18]) * 0.6
     save("kraft", c)
 
 
+paper()
 letter()
 kraft()
