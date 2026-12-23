@@ -88,18 +88,49 @@ export const Sound = (() => {
     timer = setInterval(tick, 60); tick();
     document.documentElement.classList.add('playing');
   }
+  /* The radio half: noise between the stations, a whistle just beside one, and the tune itself when the needle is on it. */
+  const STATIONS = [{ at: 1.5 / 9, tune: 'rain' }, { at: 3.5 / 9, tune: 'bazaar' }, { at: 5.5 / 9, tune: 'road' }, { at: 7.5 / 9, tune: 'night' }];
+  let air = null;
+  const near = k => STATIONS.reduce((a, b) => (Math.abs(b.at - k) < Math.abs(a.at - k) ? b : a));
+  function radio(k) {
+    if (!boot()) return null;
+    const t = ctx.currentTime, s = near(k), d = Math.abs(s.at - k), clear = Math.max(0, Math.min(1, 1.25 - d / 0.03));
+    if (!air) {
+      const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), hiss = ctx.createGain(), osc = ctx.createOscillator(), whine = ctx.createGain(), all = ctx.createGain();
+      src.buffer = noise; src.loop = true; band.type = 'bandpass'; band.Q.value = .55; hiss.gain.value = 0; whine.gain.value = 0; osc.type = 'sine'; all.gain.value = .15 + level * .75;
+      src.connect(band).connect(hiss).connect(all); osc.connect(whine).connect(all); all.connect(out); src.start(); osc.start();
+      air = { src, band, hiss, osc, whine, all };
+    }
+    if (tune !== s.tune) play(s.tune);
+    air.on = clear;
+    bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime((.15 + level * .75) * clear, t, .07);
+    air.band.frequency.setTargetAtTime(700 + ((k * 23) % 1) * 2600, t, .05);
+    air.hiss.gain.setTargetAtTime(.17 * (1 - clear) + .006, t, .05);
+    air.osc.frequency.setTargetAtTime(180 + d * 26000, t, .03);
+    air.whine.gain.setTargetAtTime(d > .006 && d < .055 ? .022 * (1 - Math.abs(d - .03) / .03) : 0, t, .04);
+    air.whine.gain.setTargetAtTime(0, t + .35, .25); // it only sings while the knob is moving
+    return clear > .5 ? s : null;
+  }
+  function radioOff() {
+    if (!air) return;
+    const a = air, t = ctx.currentTime;
+    air = null;
+    a.all.gain.setTargetAtTime(0, t, .06); setTimeout(() => { a.src.stop(); a.osc.stop(); a.all.disconnect(); }, 500);
+    stop();
+  }
   return {
-    play, stop, get tune() { return tune; }, get muted() { return muted; },
+    radio, radioOff, near, play, stop, get tune() { return tune; }, get muted() { return muted; },
     mute(v) { muted = v; try { localStorage.setItem('wf-muted', v ? '1' : '0'); } catch { } if (ctx) out.gain.setTargetAtTime(v ? 0 : .5, ctx.currentTime, .05); },
     pluck(n = 0) { if (muted || !boot()) return; tone(out, ctx.currentTime, 57 + n * 5, { d: .5, g: .16, cut: 2000 }); },
     creak(g = 1) { if (muted || !boot()) return; const t = ctx.currentTime; for (let i = 0; i < 7; i++) hit(out, t + i * .035 + Math.random() * .02, { d: .03, g: .05 * g, freq: 500 + Math.random() * 500, type: 'bandpass' }); },
     snap() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .09, g: .5, freq: 1500, type: 'bandpass' }); tone(out, t, 45, { d: .35, g: .28, bend: -9, cut: 1600 }); },
     paper() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .16, g: .06, freq: 3800, type: 'bandpass' }); hit(out, t + .07, { d: .13, g: .045, freq: 5200, type: 'bandpass' }); },
+    crunch(g = 1) { if (muted || !boot()) return; const t = ctx.currentTime; for (let i = 0; i < 9; i++) hit(out, t + i * 0.018 + Math.random() * 0.02, { d: 0.025 + Math.random() * 0.03, g: 0.09 * g * Math.random(), freq: 2600 + Math.random() * 3600, type: 'bandpass' }); },
     tape(off) { if (muted || !boot()) return; const t = ctx.currentTime, n = off ? 9 : 6; for (let i = 0; i < n; i++) hit(out, t + i * 0.022 + Math.random() * 0.01, { d: 0.035, g: (off ? 0.10 : 0.05) * (0.6 + Math.random() * 0.6), freq: 1900 + i * 260, type: 'bandpass' }); },
     clunk() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .05, g: .3, freq: 900, type: 'bandpass' }); tone(out, t, 38, { type: 'sine', d: .09, g: .3, bend: -5, cut: 500 }); },
     fuzz() { if (muted || !boot()) return; const t = ctx.currentTime; if (t - fz < .06) return; fz = t; hit(out, t, { d: .12, g: .05, freq: 900 + Math.random() * 2600, type: 'bandpass' }); },
-    volume(v) { level = v; if (bus) bus.gain.setTargetAtTime(.15 + v * .75, ctx.currentTime, .05); },
+    volume(v) { level = v; if (air) air.all.gain.setTargetAtTime(v ? .15 + v * .75 : 0, ctx.currentTime, .05); if (bus) bus.gain.setTargetAtTime((v ? .15 + v * .75 : 0) * (air ? air.on : 1), ctx.currentTime, .05); },
     click() { if (muted || !boot()) return; hit(out, ctx.currentTime, { d: .025, g: .16, freq: 2400, type: 'bandpass' }); },
   };
 })();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.stop(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.radioOff(); Sound.stop(); } });

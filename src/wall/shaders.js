@@ -5,13 +5,13 @@
 const CRUM = /* glsl */ `
 uniform float uTop;
 uniform vec3 uCrum;
-float facet(vec2 p, vec2 d, float o) { return abs(fract(dot(p, d) + o) - 0.5); }
+float facet(vec2 p, vec2 d, float o) { float t = abs(fract(dot(p, d) + o) - 0.5), k = min(t, 0.5 - t); return 0.54 - sqrt(k * k + 0.0016); }
 float crum(float x, float v) {
   float m = uTop * exp(-pow(v / 0.50, 1.6)) * (0.72 + 0.28 * sin(x * 5.0 + uCrum.z * 6.0));
   vec2 p = vec2(x, v);
   p += 0.10 * sin(p.yx * vec2(5.3, 4.1) + uCrum.xy * 6.0);
   float h = facet(p, vec2(0.95, 1.55), uCrum.x) + 0.75 * facet(p, vec2(-1.75, 1.05), uCrum.y) + 0.55 * facet(p, vec2(2.7, 0.55), uCrum.z) + 0.34 * facet(p, vec2(1.3, -3.9), uCrum.x * 3.0);
-  return (h - 0.60) * 0.30 * m;
+  return (h - 0.60) * 0.27 * m;
 }`;
 
 /* How a print bends. p.x runs -1..1 across, p.y runs 0..1 from the top edge down. */
@@ -74,11 +74,11 @@ void main() {
   float x = vUv.x * 2.0 - 1.0, v = (1.0 - vUv.y) * 2.5, e = 0.006, flat1 = 1.0 - 0.7 * uFlat;
   float h0 = crum(x, v), hx = crum(x + e, v), hy = crum(x, v + e);
   vec2 g = vec2(h0 - hx, hy - h0) / e;
-  tilt += g * 1.9 * flat1;
+  tilt += g * 1.35 * flat1;
   float sharp = abs(crum(x + e, v) + crum(x - e, v) - 2.0 * h0) + abs(hy + crum(x, max(v - e, 0.0)) - 2.0 * h0);
   float near = uTop * exp(-v * 1.35);
-  float line = smoothstep(0.0009, 0.0032, sharp) * near;
-  tilt += (texture2D(uCrumple, q * 2.3 + 0.37).rg - 0.5) * 1.1 * near;
+  float line = smoothstep(0.0002, 0.0012, sharp) * near;
+  tilt += (texture2D(uCrumple, q * 2.3 + 0.37).rg - 0.5) * 1.5 * near;
   // little fans of creases where the clip bites
   float grip = 0.0;
   for (int i = 0; i < 2; i++) {
@@ -95,12 +95,12 @@ void main() {
   float shade = 0.60 + 0.42 * min(lit, 1.5);
   vec3 col = face ? front.rgb : texture2D(uBack, vec2(1.0 - vUv.x, vUv.y)).rgb;
   // a fold catches light on its ridge; the ink stays where it is
-  col = mix(col, vec3(0.99, 0.97, 0.93), line * 0.34 * flat1);
+  col = mix(col, vec3(0.99, 0.97, 0.93), line * 0.20 * flat1);
   col *= shade * (1.0 - 0.26 * grip);
   // sheen of a glossy print, broken by its own dents
   vec3 V = normalize(uEye - vP), Hv = normalize(L * vec3(1.0, 1.0, 0.9) + V);
   float s = max(dot(n, Hv), 0.0);
-  float gloss = face ? uGloss * (0.30 * pow(s, 90.0) + 0.10 * pow(s, 14.0)) : 0.02 * pow(s, 12.0);
+  float gloss = face ? uGloss * (0.30 * pow(s, 90.0) + 0.10 * pow(s, 14.0)) * (1.0 - 0.75 * min(near * 1.6, 1.0)) : 0.02 * pow(s, 12.0);
   col += vec3(1.0, 0.975, 0.93) * gloss * (1.0 - uFlat * 0.8);
   gl_FragColor = vec4(col * uBright, front.a);
 }`;

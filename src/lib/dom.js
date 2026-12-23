@@ -14,7 +14,7 @@ export function h(tag, props = {}, ...kids) {
     else if (k in e && typeof v !== 'string') e[k] = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
-  e.append(...kids.flat().filter(c => c !== null && c !== undefined && c !== false));
+  e.append(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
   return e;
 }
 export function icon(d) {

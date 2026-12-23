@@ -23,15 +23,21 @@ a { color: inherit; }
 #app { position: relative; }
 #height { pointer-events: none; }
 
-/* Buttons: a black enamel plate with yellow letters, and a paper label. */
-.btn { min-height: 46px; padding: 9px 20px 8px; border: 0; border-radius: 4px; background: linear-gradient(#262524, #141414 60%); color: var(--yellow); font-weight: 650; line-height: 1.6; box-shadow: 0 1px 0 rgba(255, 255, 255, .16) inset, 0 -1px 0 rgba(0, 0, 0, .6) inset, 0 1px 2px rgba(30, 15, 5, .5), 0 6px 14px rgba(30, 15, 5, .30); transition: transform .14s var(--out), box-shadow .14s, filter .14s; }
-.btn.paper, .round.paper { background: linear-gradient(#f8f0de, #ebdfc6); color: var(--ink); box-shadow: var(--lift); }
-.btn:active, .round:active, .chip:active { transform: translateY(1px) scale(.985); box-shadow: 0 1px 2px rgba(30, 15, 5, .5); }
-.btn:disabled { opacity: .45; cursor: default; }
-.btn[aria-disabled="true"] { filter: saturate(.6) opacity(.75); }
-@media (hover: hover) { .btn:hover { filter: brightness(1.07); } }
-.round { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#262524, #141414 60%); color: #f3ead7; box-shadow: 0 1px 0 rgba(255, 255, 255, .16) inset, 0 2px 8px rgba(0, 0, 0, .4); transition: transform .14s var(--out); }
-.round svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Buttons: a printed ticket with perforated ends. Yellow is the one to press first, plain card is the other one. */
+.btn { position: relative; isolation: isolate; min-height: 50px; padding: 10px 27px 9px; border: 0; background: none; color: #241a10; font-weight: 700; line-height: 1.7; filter: drop-shadow(0 1px 1px rgba(40, 20, 5, .5)) drop-shadow(0 5px 8px rgba(40, 20, 5, .28)); transition: transform .16s var(--out), filter .16s; }
+.btn::before { content: ""; position: absolute; z-index: -2; inset: 0; background: linear-gradient(rgba(255, 255, 255, .26), rgba(150, 90, 0, .10)), #f7d44c url(../../public/tex/paper.webp) 50% 50% / 380px; background-blend-mode: normal, multiply;
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 2.8px, #000 3.3px) 0 50% / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, transparent 2.8px, #000 3.3px) 100% 50% / 51% 10px repeat-y; mask: radial-gradient(circle at 0 50%, transparent 2.8px, #000 3.3px) 0 50% / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, transparent 2.8px, #000 3.3px) 100% 50% / 51% 10px repeat-y; }
+.btn::after { content: ""; position: absolute; z-index: -1; inset: 5px 10px; border: 1.5px solid rgba(60, 32, 6, .62); border-radius: 2px; pointer-events: none; }
+.btn.paper { color: var(--ink); } .btn.paper::before { background: linear-gradient(rgba(255, 255, 255, .3), rgba(120, 80, 30, .08)), #fbf4e3 url(../../public/tex/paper.webp) 30% 60% / 380px; background-blend-mode: normal, multiply; } .btn.paper::after { border-color: rgba(138, 59, 34, .5); }
+.btn:active { transform: translateY(2px) scale(.985); filter: drop-shadow(0 1px 1px rgba(40, 20, 5, .6)); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn[aria-disabled="true"] { opacity: .72; }
+@media (hover: hover) { .btn:not(:disabled):hover { transform: translateY(-2px) rotate(-.5deg); filter: drop-shadow(0 1px 1px rgba(40, 20, 5, .45)) drop-shadow(0 9px 12px rgba(40, 20, 5, .32)); } .btn:not(:disabled):active { transform: translateY(2px) scale(.985); } }
+/* Round ones are typewriter keys: a card face under glass in a metal ring. */
+.round { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #241a10; background: radial-gradient(circle at 36% 26%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 46%), radial-gradient(#fbf4e3 56%, #e4d6ba); box-shadow: 0 0 0 1px rgba(60, 40, 20, .5) inset, 0 0 0 3px #2a2420, 0 0 0 5px #c9bda6, 0 0 0 6px rgba(50, 34, 20, .7), 0 6px 10px rgba(20, 8, 0, .5); transition: transform .14s var(--out), box-shadow .14s; }
+.round:active { transform: translateY(2px); box-shadow: 0 0 0 1px rgba(60, 40, 20, .5) inset, 0 0 0 3px #2a2420, 0 0 0 5px #c9bda6, 0 0 0 6px rgba(50, 34, 20, .7), 0 2px 3px rgba(20, 8, 0, .5); }
+.round:focus-visible { outline-offset: 7px; box-shadow: 0 0 0 3px #2a2420, 0 0 0 7px var(--yellow); }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .link { background: none; border: 0; padding: 8px 2px; min-height: 44px; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; font-weight: 600; color: var(--brick); }
 
 /* The album and the frame are drawn in the scene; these are their labels and their hit areas. */
@@ -47,9 +53,9 @@ a { color: inherit; }
 #bar > * { pointer-events: auto; }
 #mute .w { transition: opacity .15s; } #mute .x { opacity: 0; }
 #mute[aria-pressed="true"] .w { opacity: 0; } #mute[aria-pressed="true"] .x { opacity: 1; }
-#hint, #say { position: fixed; inset-inline: 0; margin-inline: auto; width: fit-content; max-width: min(92vw, 560px); padding: 9px 18px 8px; border-radius: 4px; background: rgba(20, 20, 20, .93); color: #f3ead7; text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s var(--out); z-index: 5; }
-#hint { bottom: calc(80px + env(safe-area-inset-bottom)); } #say { top: calc(20px + env(safe-area-inset-top)); z-index: 40; }
-#hint.on, #say.on { opacity: 1; transform: none; }
+#hint, #say { position: fixed; inset-inline: 0; margin-inline: auto; width: fit-content; max-width: min(92vw, 560px); padding: 9px 18px 8px; border-radius: 2px; background: #fffaec url(../../public/tex/paper.webp) 50% 50% / 420px; color: var(--ink); font-weight: 550; box-shadow: 0 1px 2px rgba(40, 20, 5, .5), 0 9px 20px rgba(40, 20, 5, .34); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s var(--out); z-index: 5; }
+#hint, #say { bottom: calc(80px + env(safe-area-inset-bottom)); } #say { z-index: 40; }
+#hint.on, #say.on { opacity: 1; transform: none; } body:has(#say.on) #hint { opacity: 0; }
 #fallback { position: relative; max-width: 420px; margin: 22vh auto 0; padding: 24px; text-align: center; display: grid; gap: 16px; justify-items: center; background: var(--paper); border-radius: 4px; box-shadow: var(--lift); }
 
 .flat #wall, .flat .spot, .flat #height { display: none; }
@@ -62,6 +68,9 @@ a { color: inherit; }
 @media (max-width: 1099px) { #demo { position: relative; inset: auto; margin: -170px auto 100px; justify-content: center; padding-inline: 12px; } }
 @media (max-width: 719px) {
   .tag { font-size: 13px; padding-inline: 9px; } #album-btn .tag { top: calc(100% + 8px); }
-  #bar { gap: 8px; } #bar .btn { padding-inline: 14px; font-size: 15px; white-space: nowrap; }
+  #bar { gap: 9px; } #bar .round { flex: none; } #bar .btn { padding-inline: 18px; font-size: 15px; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* no room for three tickets side by side on a phone: the extra one sits on top */
+@media (max-width: 640px) { #tie-all { position: absolute; inset-inline: 0; bottom: calc(100% + 2px); width: fit-content; margin-inline: auto; } .many #hint, .many #say { bottom: calc(140px + env(safe-area-inset-bottom)); } }

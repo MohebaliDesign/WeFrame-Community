@@ -22,7 +22,7 @@ const torn = new Map(); // string -> its own button
 const ui = {
   busy: () => !!current(),
   place(k, b) { Object.assign($(`#${k}-btn`).style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); },
-  say(k) { const e = $('#say'); e.textContent = t[k] || k; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 4600); },
+  say(k) { const e = $('#say'); $('#hint').classList.remove('on'); e.textContent = t[k] || k; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 4600); },
   /** Every torn string gets its own button, right where it broke. */
   torn(rope, at) {
     const [x, y] = wall.toScreen(...at), old = torn.get(rope), b = old || h('button', { class: 'btn tie', onclick: () => tie(rope) }, t.tie);
@@ -41,8 +41,8 @@ const wall = new Wall($('#wall'), { ui, sound: Sound });
 if (import.meta.env.DEV || import.meta.env.VITE_DEMO) window.wall = wall;
 
 const profile = new Profile({ wall, sound: Sound, onedit: () => openJoin() });
-const album = buildAlbum({ sound: Sound });
-const about = buildAbout();
+const album = buildAlbum({ sound: Sound, wall });
+const about = buildAbout({ sound: Sound, wall });
 const people = buildPeople(p => { wall.find(p.guest.id); wait(420).then(() => profile.open(p)); });
 const join = buildJoin({
   sound: Sound,
@@ -53,7 +53,7 @@ const join = buildJoin({
 
 async function tie(rope) { await rope.tie(); if (!torn.size) ui.say('tied'); }
 /* Two or more: they can also be tied in one go, because some of them may be further down the wall. */
-function many() { const b = $('#tie-all'); b.hidden = torn.size < 2; b.textContent = t.tieAll(torn.size); }
+function many() { const b = $('#tie-all'); b.hidden = torn.size < 2; document.body.classList.toggle('many', !b.hidden); b.textContent = t.tieAll(torn.size); }
 async function tieAll() { for (const r of [...torn.keys()].sort((a, b) => b.a[1] - a.a[1])) { tie(r); await wait(320); } }
 
 async function openJoin() {
@@ -75,7 +75,7 @@ async function hang() {
 function controls() {
   $('#album-btn .tag').textContent = t.album; $('#about-btn .tag').textContent = t.about;
   $('#album-btn').onclick = () => album.open();
-  $('#about-btn').onclick = () => { Sound.click(); show(about); };
+  $('#about-btn').onclick = () => about.open();
   $('#people-btn').onclick = () => show(people, matchMedia('(pointer: fine)').matches ? { focus: people.search } : {});
   $('#join-btn').onclick = () => openJoin();
   $('#tie-all').onclick = tieAll;
@@ -113,6 +113,7 @@ async function start() {
   }
   document.body.classList.add('ready');
   wall.warm().catch(() => {});
+  import('./album/book.js').catch(() => {});
   hint();
   if (import.meta.env.VITE_DEMO === '1') (await import('./lib/demo-bar.js')).demoBar(wall);
 }

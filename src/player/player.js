@@ -236,7 +236,7 @@ export class Player {
   press(k) {
     if (this.busy) return;
     if (k === 'eject') { if (this.state === 'deck') this.toTop(); else { this.push(k); this.sound.click(); this.tl().to(this.door.rotation, { x: 0.5, duration: this.T(0.4), ease: 'back.out(2)' }).to(this.door.rotation, { x: 0, duration: this.T(0.35), ease: 'power2.in' }, '+=0.5'); } return; }
-    if (k === 'play' && this.state !== 'deck') { this.toDeck(true); return; }
+    if (k === 'play' && this.state !== 'deck' && this.tape.visible) { this.toDeck(true); return; }
     this.push(k); this.sound.click();
     this.on.want(k);
   }
@@ -252,6 +252,34 @@ export class Player {
       .to(this.dial, { emissiveIntensity: on ? 0.6 : 0.12, duration: this.T(on ? 0.9 : 0.4) }, 0).to(this.glow, { intensity: on ? 60 : 0, duration: this.T(on ? 0.9 : 0.4) }, 0);
     this.wake(1.5);
   }
+  /** Without a cassette it is still a radio: the dial lights up, the reels stay still. */
+  setRadio(on) {
+    this.tl().to(this.dial, { emissiveIntensity: on ? 0.75 : this.playing ? 0.6 : 0.12, duration: this.T(0.4) }, 0).to(this.glow, { intensity: on || this.playing ? 60 : 0, duration: this.T(0.4) }, 0);
+    this.wake(1);
+  }
+  setTune(k) { this.tune = clamp(k, 0, 1); this.wake(0.5); }
+  setVolume(v) { this.volume = clamp(v, 0, 1); this.wake(0.5); }
+
+  middle(o) { return new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); }
+  part(name) { return { tape: this.tape, door: this.door, 'knob-l': this.knobs.l, 'knob-r': this.knobs.r }[name] || this.keys[name]; }
+  /** The part under the pointer comes forward a little and says what it is for. */
+  hint(name, keep) {
+    clearTimeout(this.hinting);
+    if (keep) this.hinting = setTimeout(() => this.hint(null), keep);
+    if (this.hot === name) return;
+    const grow = (o, k) => { const b = o.userData.scale ||= o.scale.clone(); this.tl().to(o.scale, { x: b.x * k, y: b.y * k, z: b.z * k, duration: this.T(0.18), ease: 'power2.out' }); }, big = n => n && n !== 'tape' && n !== 'door';
+    if (big(this.hot)) grow(this.part(this.hot), 1);
+    this.hot = name;
+    if (big(name)) grow(this.part(name), 1.07);
+    this.on.hint?.(name);
+    this.wake(0.3);
+  }
+  /* Where the top of the hinted part is on the canvas, so that its label can sit above it. */
+  place() {
+    if (!this.hot) return;
+    const b = new THREE.Box3().setFromObject(this.part(this.hot)), v = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, b.max.z).project(this.cam);
+    this.on.place?.(((v.x + 1) / 2) * this.cv.clientWidth, ((1 - v.y) / 2) * this.cv.clientHeight);
+  }
   knock() { this.tl().fromTo(this.radio.rotation, { x: 0 }, { x: -0.006, duration: this.T(0.05), yoyo: true, repeat: 1 }); }
 
   wake(t = 1) { this.awake = Math.max(this.awake, t); if (!this.raf && !this.frozen) { this.last = performance.now(); this.raf = requestAnimationFrame(n => this.tick(n)); } }
@@ -260,7 +288,7 @@ export class Player {
     this.last = now; this.raf = 0;
     this.step(dt); this.draw();
     this.awake -= dt;
-    if (this.awake > 0 || this.playing || this.busy || this.drag) this.raf = requestAnimationFrame(n => this.tick(n));
+    if (!this.raf && (this.awake > 0 || this.playing || this.busy || this.drag)) this.raf = requestAnimationFrame(n => this.tick(n));
   }
   step(dt) {
     const l = this.lean, f = 1 - Math.exp(-dt * 5), s = this.spin;
@@ -287,6 +315,7 @@ export class Player {
     this.cam.position.set(e.x + x * this.D * 0.16, e.y + y * this.D * 0.08, e.z);
     this.cam.lookAt(0, 5.2, 4);
     this.r.render(this.scene, this.cam);
+    this.place();
   }
 
   input() {
@@ -307,7 +336,8 @@ export class Player {
     cv.addEventListener('pointerdown', e => {
       if (e.button || this.busy || this.drag) return;
       const w = what(e);
-      if (!w) return;
+      if (!w) { this.hint(null); return; }
+      this.hint(w);
       this.drag = { w, id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, far: 0, state: this.state };
       cv.setPointerCapture(e.pointerId);
       if (w === 'tape' && this.state === 'top') { plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), this.tape.position); ray.ray.intersectPlane(plane, at); this.drag.off = this.tape.position.clone().sub(at); }
@@ -316,11 +346,11 @@ export class Player {
     cv.addEventListener('pointermove', e => {
       const b = cv.getBoundingClientRect(), d = this.drag;
       if (e.pointerType === 'mouse' && !this.reduced) { this.lean.tx = (e.clientX - b.x) / b.width - 0.5; this.lean.ty = 0.5 - (e.clientY - b.y) / b.height; this.wake(0.1); }
-      if (!d) { if (e.pointerType === 'mouse') cv.style.cursor = { tape: 'grab', 'knob-l': 'ew-resize', 'knob-r': 'ew-resize' }[what(e)] || (what(e) ? 'pointer' : ''); return; }
+      if (!d) { if (e.pointerType === 'mouse') { const w = this.busy ? null : what(e); this.hint(w); cv.style.cursor = { tape: 'grab', 'knob-l': 'ew-resize', 'knob-r': 'ew-resize' }[w] || (w ? 'pointer' : ''); } return; }
       if (d.id !== e.pointerId) return;
       const dx = e.clientX - d.px, dy = e.clientY - d.py;
       d.px = e.clientX; d.py = e.clientY; d.far = Math.max(d.far, Math.hypot(e.clientX - d.x, e.clientY - d.y));
-      if (d.w === 'knob-r') { this.tune = clamp(this.tune + (dx - dy) / 320, 0, 1); this.sound.fuzz?.(); this.on.tune?.(this.tune); }
+      if (d.w === 'knob-r') { this.tune = clamp(this.tune + (dx - dy) / 420, 0, 1); this.on.tune?.(this.tune); }
       else if (d.w === 'knob-l') { this.volume = clamp(this.volume + (dx - dy) / 220, 0, 1); this.on.volume?.(this.volume); }
       else if (d.w === 'tape' && d.state === 'hand') { this.spin.yaw += dx * 0.012; this.spin.pitch = clamp(this.spin.pitch + dy * 0.008, -0.7, 0.7); this.spin.vy = dx * 0.012 * 60; }
       else if (d.w === 'tape' && d.state === 'top' && d.far > 6) {
@@ -337,6 +367,10 @@ export class Player {
       if (!d || d.id !== e.pointerId) return;
       this.drag = null; cv.style.cursor = '';
       const tap = d.far < 8;
+      // a finger leaves nothing hovering, so the label stays long enough to be read
+      if (e.pointerType !== 'mouse') this.hint(d.w, 1900);
+      if (d.w === 'tape' && !tap) this.hint(null);
+      if (d.w === 'knob-r') { this.on.tuned?.(this.tune, tap); return; }
       if (e.type === 'pointercancel') { if (d.w === 'tape' && d.state === 'top') this.put('top'); return; }
       if (this.keys[d.w]) { if (tap) this.press(d.w); return; }
       if (d.w === 'door') { if (tap) this.state === 'deck' ? this.toTop() : this.press('eject'); return; }
@@ -348,7 +382,14 @@ export class Player {
       if (Math.hypot(p.x - BAY.x, (p.y - BAY.y) * 0.8) < 8.5) this.toDeck(true); else this.toTop();
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-    cv.addEventListener('pointerleave', () => { this.lean.tx = this.lean.ty = 0; this.wake(0.1); });
+    cv.addEventListener('pointerleave', e => { this.lean.tx = this.lean.ty = 0; if (e.pointerType === 'mouse' && !this.drag) this.hint(null); this.wake(0.1); });
+    cv.addEventListener('wheel', e => {
+      const w = this.hot;
+      if (w !== 'knob-l' && w !== 'knob-r') return;
+      e.preventDefault();
+      const by = -Math.sign(e.deltaY) * (w === 'knob-l' ? 0.05 : 0.012);
+      if (w === 'knob-l') { this.setVolume(this.volume + by); this.on.volume?.(this.volume); } else { this.setTune(this.tune + by); this.on.tune?.(this.tune); }
+    }, { passive: false });
   }
   flip() {
     if (this.busy || this.state !== 'hand') return;

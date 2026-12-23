@@ -81,6 +81,21 @@ export class Wall {
     if (what === 'frame') this.picture.visible = !away;
     this.draw();
   }
+  /** Back in its place, with the small knock of something being put down. */
+  async put(what) {
+    await this.take(what, false);
+    const o = this[what], y = o.position.y;
+    if (this.reduced) return;
+    this.sound.clunk();
+    gsap.fromTo(o.position, { y: y + 0.16 }, { y, duration: 0.42, ease: 'bounce.out', onUpdate: () => this.wake(0.2) });
+    if (what === 'frame') gsap.fromTo(o.rotation, { z: 0.05 }, { z: 0, duration: 1.5, ease: 'elastic.out(1.1, 0.35)', onUpdate: () => this.wake(0.2) });
+  }
+  /** Where the album or the frame itself is on the screen, without the shelf, the nail and the shadows. */
+  rect(what) {
+    const o = this[what], [fx, fy, fw, fh] = what === 'album' ? [0.4875, 0.5775, 0.517, 0.512] : [0.5, 0.634, 0.803, 0.648];
+    const w = o.scale.x * this.unit, h = o.scale.y * this.unit, x = (o.position.x + this.vw / 2) * this.unit - w / 2, y = -o.position.y * this.unit - h / 2 - scrollY;
+    return { x: x + w * (fx - fw / 2), y: y + h * (fy - fh / 2), width: w * fw, height: h * fh };
+  }
   /** Fetched early so that nothing blinks at the first tap. */
   async warm() { for (const k of ['album', 'frame']) if (typeof this.bare[k] === 'string') { const t = tex(await load(`${T}${this.bare[k]}.webp`)); this.r.initTexture(t); this.bare[k] = t; } }
 
@@ -200,7 +215,7 @@ export class Wall {
     } else this.slow = Math.max(0, this.slow - 1);
     this.step(dt); this.draw(dt);
     this.awake -= dt;
-    if (this.awake > 0 || this.hold || this.prints.some(p => p.busy)) this.raf = requestAnimationFrame(n => this.tick(n));
+    if (!this.raf && (this.awake > 0 || this.hold || this.prints.some(p => p.busy))) this.raf = requestAnimationFrame(n => this.tick(n));
   }
   step(dt) {
     const d = dt / 2;
