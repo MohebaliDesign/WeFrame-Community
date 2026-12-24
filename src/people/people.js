@@ -3,14 +3,10 @@ import { h, reduced, clamp } from '../lib/dom.js';
 import { layer, hide } from '../lib/layers.js';
 import { fa } from '../copy/fa.js';
 import { Chance } from './chance.js';
+import { STICKER } from './stickers.js';
 
 const plain = s => s.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, ' ').toLowerCase();
 const SIZE = 168, ROW = 106, tex = n => `${import.meta.env.BASE_URL}tex/${n}.webp`;
-/* The sticker on each index tab. A pastime without one of its own gets the star. */
-const STICKER = {
-  'دوچرخه‌سواری': 'bike', کوه: 'mountain', 'کافه‌گردی': 'coffee', 'بازی رومیزی': 'dice', آشپزی: 'pot', کتاب: 'book',
-  'فیلم و سریال': 'tv', 'ساز زدن': 'guitar', عکاسی: 'camera', گیم: 'gamepad', 'پیاده‌روی': 'shoe', 'خواب عمیق': 'moon',
-};
 const wide = matchMedia('(min-width: 861px)');
 
 /* Everyone in an old phone book, lying open: index tabs stick out at the top, two pages at a time.

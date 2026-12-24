@@ -57,6 +57,6 @@ async function open(note = '') {
           sure('بردارش', async () => { await call('DELETE', `?what=shot&id=${a.id}`); await open('برش داشتیم.'); }))));
       })), file, h('label', { for: 'f', class: 'btn', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } }, 'عکس اضافه کن')),
     h('section', {}, h('h2', {}, `آدم‌های روی دیوار (${fa.digits(d.guests.length)})`),
-      h('ul', { class: 'folk' }, d.guests.map(g => h('li', {}, h('img', { src: g.photo, alt: '' }), h('div', {}, h('b', {}, `${g.first} ${g.last}`), h('small', {}, g.words.join('، '))), sure('از دیوار بردار', async () => { await call('DELETE', `?what=guest&id=${g.id}`); await open('برش داشتیم.'); })))))));
+      h('ul', { class: 'folk' }, d.guests.map(g => h('li', {}, h('img', { src: g.photo, alt: '' }), h('div', {}, h('b', {}, `${g.first} ${g.last}`), h('small', {}, g.newcomer ? 'اولین بارشه. حواست بهش باشه.' : g.words.join('، '))), sure('از دیوار بردار', async () => { await call('DELETE', `?what=guest&id=${g.id}`); await open('برش داشتیم.'); })))))));
 }
 key ? open() : login();

@@ -1,5 +1,5 @@
 /* One list of limits for the form and the server, so they can never disagree. */
-export const LIMITS = { first: 24, last: 28, word: 16, opener: 140, bio: 900, city: 30, like: 28, likes: 8, weekend: 24, weekends: 3, link: 300, song: 300, photo: 1_600_000 };
+export const LIMITS = { first: 24, last: 28, word: 16, opener: 140, bio: 900, city: 30, like: 28, likes: 8, weekend: 24, weekends: 3, half: 120, link: 300, song: 300, photo: 1_600_000 };
 export const TONES = ['color', 'bw', 'sepia'];
 export const TAPES = ['cream', 'red', 'yellow', 'teal', 'smoke', 'black'];
 

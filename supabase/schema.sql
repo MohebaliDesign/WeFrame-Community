@@ -10,9 +10,12 @@ create table if not exists public.guests (
   link text not null default '',
   song text not null default '', song_title text not null default '', song_cover text,
   tone text not null default 'color', tape text not null default 'cream',
+  newcomer boolean, -- comes for the first time; only the host is told
   photo text not null,
   token_hash text not null
 );
+
+alter table public.guests add column if not exists newcomer boolean;
 
 create table if not exists public.album (
   id uuid primary key default gen_random_uuid(),

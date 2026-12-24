@@ -121,15 +121,15 @@ export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture 
     g.addColorStop(0, '#4b433a'); g.addColorStop(0.5, '#38312a'); g.addColorStop(1, '#2a241f');
     x.fillStyle = g;
     x.fillRect(m, y, s, s);
-    x.strokeStyle = 'rgba(243,232,208,.72)';
-    x.lineWidth = 5;
-    x.lineCap = 'round';
-    const cx = PW / 2, cy = y + s * 0.47;
-    x.beginPath(); x.moveTo(cx - 44, cy + 2); x.lineTo(cx + 45, cy - 2); x.moveTo(cx - 1, cy - 45); x.lineTo(cx + 2, cy + 44); x.stroke();
     if (empty?.hint) {
-      x.fillStyle = 'rgba(243,232,208,.80)'; x.textAlign = 'center'; x.direction = 'rtl';
-      fitText(x, empty.hint, 38, s - 60, TITLE);
-      x.fillText(empty.hint, cx, cy + 136);
+      const cx = PW / 2, cy = y + s * 0.42;
+      x.strokeStyle = 'rgba(243,232,208,.72)';
+      x.lineWidth = 5;
+      x.lineCap = 'round';
+      x.beginPath(); x.moveTo(cx - 44, cy + 2); x.lineTo(cx + 45, cy - 2); x.moveTo(cx - 1, cy - 45); x.lineTo(cx + 2, cy + 44); x.stroke();
+      x.fillStyle = 'rgba(248,238,216,.92)'; x.textAlign = 'center'; x.direction = 'rtl';
+      fitText(x, empty.hint, 58, s - 60, TITLE);
+      x.fillText(empty.hint, cx, cy + 152);
     }
   }
   const v = x.createRadialGradient(PW / 2, y + s * 0.45, s * 0.34, PW / 2, y + s / 2, s * 0.82);
@@ -165,6 +165,50 @@ export function drawPrint({ name, words = [], tone = 'color', seed = 0, picture 
     x.fillRect(0, 0, PW, PH);
   }
   x.restore();
+  return c;
+}
+
+/* Greedy line breaks, the same ones a text field makes at this width. */
+export function wrap(x, text, max) {
+  const out = [];
+  let row = '';
+  for (const w of text.split(/\s+/)) { const next = row ? `${row} ${w}` : w; if (row && x.measureText(next).width > max) { out.push(row); row = w; } else row = next; }
+  if (row) out.push(row);
+  return out;
+}
+/* The back of a print: a small heading, and under it the sentence people may start with. `BACK` is shared with the field that edits it. */
+export const BACK = { x: 46, top: 122, line: 1.62, size: n => (n > 95 ? 38 : n > 60 ? 43 : 48) };
+export function drawBack({ label, text, scale = 1 }) {
+  const [c, x] = canvas(PW * scale, PH * scale), size = BACK.size(text.length), step = size * BACK.line;
+  x.scale(scale, scale);
+  paper(x, PW, PH, 3);
+  x.fillStyle = 'rgba(226,204,164,.20)'; x.fillRect(0, 0, PW, PH);
+  x.direction = 'rtl'; x.textAlign = 'right';
+  x.fillStyle = '#8a3b22'; x.font = `650 25px ${BODY}`;
+  x.fillText(label, PW - BACK.x, 78);
+  x.strokeStyle = 'rgba(138,59,34,.4)'; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(BACK.x, 98.5); x.lineTo(PW - BACK.x, 98.5); x.stroke();
+  x.strokeStyle = 'rgba(70,104,138,.22)';
+  for (let y = BACK.top + step; y < PH - 24; y += step) { x.beginPath(); x.moveTo(BACK.x, y); x.lineTo(PW - BACK.x, y); x.stroke(); }
+  x.fillStyle = '#2b241d'; x.font = `400 ${size}px ${TITLE}`;
+  const m = x.measureText('ا'), a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent;
+  wrap(x, text, PW - BACK.x * 2).forEach((row, i) => x.fillText(row, PW - BACK.x, BACK.top + i * step + (step - a - d) / 2 + a));
+  grain(x, PW, PH, 0.05);
+  return c;
+}
+/* A little label that says who has just come. */
+export function drawTag(text) {
+  const [, m] = canvas(8, 8);
+  m.font = `400 46px ${TITLE}`;
+  const w = Math.ceil(m.measureText(text).width) + 62, h = 78;
+  const [c, x] = canvas(w + 16, h + 18);
+  x.translate(8, 5);
+  x.shadowColor = 'rgba(50,28,8,.5)'; x.shadowBlur = 7; x.shadowOffsetY = 4;
+  x.fillStyle = '#f7d44c'; x.fillRect(0, 0, w, h);
+  x.shadowColor = 'transparent';
+  x.strokeStyle = 'rgba(60,32,6,.6)'; x.lineWidth = 2; x.strokeRect(6, 6, w - 12, h - 12);
+  x.fillStyle = '#241a10'; x.font = `400 46px ${TITLE}`; x.textAlign = 'center'; x.direction = 'rtl';
+  x.fillText(text, w / 2, 55);
   return c;
 }
 

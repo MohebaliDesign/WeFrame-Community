@@ -11,7 +11,7 @@ const seedOf = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 
 const shape = (g, id) => ({ ...g, id, seed: seedOf(id), rev: Date.now(), song: g.song ? { url: g.song, ...(g.songInfo || { title: 'آهنگ تو', cover: null }), demo: 'fire' } : null });
 
 export const demoApi = {
-  wall: async () => ({ guests: [...demoGuests(n), ...own()], album: demoAlbum }),
+  wall: async () => ({ guests: [...demoGuests(n), ...own().map(({ newcomer, ...g }) => g)], album: demoAlbum }),
   add: async g => { const id = 'me' + Date.now().toString(36), guest = shape(g, id); write([...own(), guest]); return { id, token: 'demo', guest }; },
   mine: async id => { const g = own().find(o => o.id === id); return { guest: { ...g, song: g?.song?.url || '' }, song: g?.song }; },
   edit: async (id, t, g) => { const old = own().find(o => o.id === id), guest = shape({ ...g, photo: g.photo || old.photo }, id); write(own().map(o => (o.id === id ? guest : o))); return { id, guest }; },

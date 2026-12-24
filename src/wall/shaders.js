@@ -56,7 +56,7 @@ void main() {
 export const printFrag = /* glsl */ `
 ${CRUM}
 uniform sampler2D uMap, uBack, uCrumple;
-uniform float uPegs, uFlat, uGloss, uBright;
+uniform float uPegs, uFlat, uGloss, uBright, uDev;
 uniform vec4 uSeed;
 uniform vec3 uEye;
 varying vec2 vUv;
@@ -97,6 +97,15 @@ void main() {
   lit = even + (fold < 0.0 ? -0.34 * (1.0 - exp(fold * 2.2)) : 0.62 * fold);
   float shade = 0.60 + 0.42 * min(lit, 1.5);
   vec3 col = face ? front.rgb : texture2D(uBack, vec2(1.0 - vUv.x, vUv.y)).rgb;
+  if (uDev < 1.0 && face) {
+    // an instant photo coming up: brown first, then its light and dark, the colours last, and never everywhere at once
+    vec2 r = vec2(vUv.x * 512.0, (1.0 - vUv.y) * 640.0);
+    float inside = step(38.0, r.x) * step(r.x, 474.0) * step(42.0, r.y) * step(r.y, 478.0);
+    float slow = texture2D(uCrumple, vUv * 0.7 + 0.2).r * 0.9 + length(vUv - vec2(0.5, 0.6)) * 0.5;
+    float d = clamp(uDev * 1.7 - slow * 0.7, 0.0, 1.0), g = dot(col, vec3(0.299, 0.587, 0.114));
+    vec3 up = mix(vec3(0.25, 0.215, 0.17), mix(vec3(g) * vec3(1.02, 0.94, 0.80), col, smoothstep(0.42, 1.0, d)), smoothstep(0.0, 0.75, d));
+    col = mix(col, up, inside);
+  }
   // a fold catches light on its ridge; the ink stays where it is
   col = mix(col, vec3(0.99, 0.97, 0.93), line * 0.10 * flat1);
   col *= shade * (1.0 - 0.05 * grip);
@@ -223,3 +232,9 @@ void main() {
   if (!gl_FrontFacing) { c.rgb = mix(c.rgb, vec3(0.95, 0.90, 0.78), 0.55); light = 0.80 - 0.18 * cos(vTurn); }
   gl_FragColor = vec4(c.rgb * light, c.a);
 }`;
+
+/* The room going quiet around the one print somebody is filling in. */
+export const dimFrag = /* glsl */ `
+uniform float uAlpha;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(0.086, 0.048, 0.024, uAlpha * mix(0.58, 0.84, smoothstep(0.08, 0.62, length(vUv - 0.5)))); }`;

@@ -1,0 +1,72 @@
+/* ---- Adding oneself: the wall itself stays in view, its dark comes from the scene ---- */
+#join, #join.on { background: none; overflow: hidden; }
+#join .stage { position: absolute; inset: 0; min-height: 0; padding: 0; display: block; }
+#join .close { top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 14px; } #join.leaving .close, #join[data-step="done"] .close { opacity: 0; pointer-events: none; }
+#join h2 { font: 400 clamp(23px, 6.4vw, 30px)/1.55 var(--hand); text-wrap: balance; outline: 0; box-shadow: none; }
+
+/* a sheet of paper that comes up from below, or lies beside the print where there is room */
+.note { position: absolute; inset-inline: 0; bottom: var(--kb, 0px); margin-inline: auto; width: min(100%, 540px); max-height: min(64%, calc(100% - var(--kb, 0px) - 150px)); overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 9px; align-content: start; background: #fbf8ef url(../../public/tex/paper.webp) 50% 0 / 640px; box-shadow: 0 -1px 2px rgba(20, 8, 0, .4), 0 -14px 34px rgba(20, 8, 0, .4); visibility: hidden; transform: translateY(104%); transition: transform .26s var(--out), visibility 0s .26s; }
+.note.on { visibility: visible; transform: none; transition: transform .42s .06s var(--out), visibility 0s; }
+.side .note { bottom: auto; top: 50%; margin: 0; left: auto; width: min(44vw, 470px); max-height: calc(100% - 48px); padding: 14px 34px 28px; gap: 14px; box-shadow: 0 1px 2px rgba(20, 8, 0, .5), 0 18px 44px rgba(20, 8, 0, .45); opacity: 0; transform: translate(40px, -50%) rotate(1.2deg); transition: transform .26s var(--out), opacity .2s, visibility 0s .26s; }
+.side .note.on { opacity: 1; transform: translate(0, -50%); transition: transform .42s .06s var(--out), opacity .26s .06s, visibility 0s; }
+.where { display: flex; justify-content: space-between; align-items: center; color: var(--ink-2); font-size: 14px; } .where .link { padding-block: 4px; font-size: 15px; }
+.one .where span, .one .trust { display: none; }
+.note .link { justify-self: start; } .note .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 30px; }
+.note .go { display: flex; gap: 10px; justify-content: stretch; } .note .go .btn { flex: 1 1 0; min-width: 0; padding-inline: 14px; }
+.picks .go, .says-note .go { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); margin: 0 -20px calc(-16px - env(safe-area-inset-bottom)); padding: 8px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 239, 0), #fbf8ef 14px); }
+.side .picks .go, .side .says-note .go { position: static; margin: 0; padding: 0; background: none; }
+.trust { font-size: 13.5px; line-height: 1.65; color: var(--ink-2); text-wrap: pretty; }
+.dice { display: inline-flex; align-items: center; gap: 7px; padding-block: 4px; } .dice img { width: 26px; height: 26px; object-fit: contain; transition: transform .3s var(--out); } .dice:active img { transform: rotate(140deg); }
+
+.picks .chips { gap: 8px 7px; } .picks .chip { padding-inline: 13px; } .full .chip[aria-pressed="false"] { opacity: .55; }
+.chip.blink { background-color: #f7d44c; background-image: none; transform: translateY(-2px); }
+.plus { border-style: dashed; background: none; box-shadow: none; } .plus::before { content: "+"; margin-inline-end: 6px; font-weight: 700; }
+.own { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; } .own .chip { min-height: 52px; background: #f7d44c; }
+.typing .chips, .typing .go, .typing .line, .typing .where { display: none; }
+/* the pastimes: a sticker each, four in a row */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); } .tiles .chip:not(.plus) { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 68px; padding: 5px 1px 3px; font-size: clamp(11.4px, 3.2vw, 12.5px); line-height: 1.5; overflow-wrap: anywhere; } .tiles img { width: 34px; height: 34px; object-fit: contain; } .tiles .chip[aria-pressed="true"] { margin-inline: 0; }
+.tiles .plus { grid-column: 1 / -1; min-height: 40px; }
+.line:has(.same) { min-height: 42px; } .same:empty, .same:not(:empty) + .help { display: none; }
+.same { display: flex; align-items: center; font-size: 15px; font-weight: 600; } .same img { width: 40px; height: 40px; object-fit: cover; border: 3px solid #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .45); transform: rotate(-3deg); margin-inline-start: -10px; animation: in .3s var(--out); } .same img:first-child { margin-inline-start: 0; } .same img:nth-child(2) { transform: rotate(4deg); } .same span { margin-inline-start: 10px; animation: in .3s .06s var(--out) backwards; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+.says { display: grid; gap: 7px; } .says .chip { text-align: start; min-height: 46px; padding: 7px 14px 6px; line-height: 1.65; text-wrap: pretty; } .says .chip[aria-pressed="true"] { transform: rotate(-.5deg); margin-inline: 0; }
+.word { position: fixed; z-index: 9; top: 0; left: 0; padding: 4px 12px 2px; background: #f7d44c; border-radius: 2px; font-weight: 700; font-size: 15px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px rgba(20, 8, 0, .4); }
+
+/* What lies on the print. One unit is one unit of the print (512 x 640); hand.js puts it exactly over the paper. */
+.onprint { position: absolute; top: 0; left: 0; width: 512px; height: 640px; transform-origin: 0 0; opacity: 0; pointer-events: none; transition: opacity .16s; } .onprint.on { opacity: 1; transition: opacity .26s .16s; } .leaving .onprint { opacity: 0; transition-duration: .1s; }
+.onprint.on > * { pointer-events: auto; }
+.ask { position: absolute; inset: 42px 38px 162px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; color: #f8eed8; pointer-events: none !important; } .ask strong { font: 400 78px/1.3 var(--hand); } .ask p { font-size: 31px; line-height: 1.6; color: #e4d6b8; }
+.pen { position: absolute; inset-inline: 30px; height: 100px; display: flex; justify-content: center; font: 400 62px/100px var(--hand); }
+.pen input { flex: none; width: 160px; min-height: 0; height: 100px; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; font: inherit; line-height: 100px; color: #2b241d; text-align: center; caret-color: var(--brick); outline: 0; } .pen input:first-child:not(:last-child) { text-align: center; }
+/* a line to write on, under the part that is asked for */
+.pen::after { content: ""; position: absolute; bottom: 6px; inset-inline: 70px; border-bottom: 3px dashed rgba(138, 59, 34, .5); }
+.pad { position: absolute; left: 38px; top: 42px; width: 436px; height: 436px; } .pad.on { touch-action: none; cursor: grab; } .pad.on:active { cursor: grabbing; } .onprint > .pad:not(.on) { pointer-events: none; }
+.onprint textarea { position: absolute; top: 122px; left: 46px; width: 420px; height: 500px; min-height: 0; padding: 0; border: 0; resize: none; overflow: hidden; background: none !important; box-shadow: none !important; font-family: var(--hand); font-weight: 400; color: #2b241d; caret-color: var(--brick); outline: 0; opacity: 0; pointer-events: none !important; } .writing .onprint textarea { opacity: 1; pointer-events: auto !important; }
+.reedit { position: absolute; inset: 0; border: 0; background: none; } .reedit span { position: absolute; bottom: 20px; left: 30px; padding: 8px 22px 5px; font-size: 27px; font-weight: 650; color: var(--brick); text-decoration: underline; text-underline-offset: 9px; text-decoration-thickness: 2px; } .side .reedit span { font-size: 21px; }
+.under { position: absolute; inset-inline: 16px; display: grid; justify-items: center; gap: 8px; text-align: center; visibility: hidden; opacity: 0; transition: opacity .2s, top .3s var(--out); } .under.on, .writing .ink:not([hidden]) { visibility: visible; opacity: 1; } .under .btn { min-width: 210px; }
+.under .err, .under .help { color: #fff3dc; max-width: 34ch; } .under .err { color: #ffd2c2; }
+.writing .note { visibility: hidden; transform: translateY(104%); } .writing.side .note { transform: translate(40px, -50%); opacity: 0; }
+
+/* after hanging: a slip of paper, with the wall in full view */
+.card { bottom: 0; max-height: 78%; padding-top: 20px; text-align: center; justify-items: center; } .card .go { width: 100%; flex-direction: column; } .card .go .btn { flex: none; width: 100%; } .card .link { justify-self: center; }
+.side .card { top: auto; bottom: 28px; inset-inline: 0; margin-inline: auto; left: 0; width: min(92vw, 560px); padding: 24px 36px 20px; transform: translateY(40px); } .side .card.on { transform: rotate(-.4deg); } .side .card .go { flex-direction: row; } .side .card .go .btn { flex: 1 1 0; width: auto; }
+.met { display: flex; align-items: center; gap: 16px; text-align: start; font-weight: 600; } .met img { width: 64px; height: 64px; object-fit: cover; border: 4px solid #fffef9; border-bottom-width: 10px; box-shadow: 0 1px 3px rgba(50, 28, 8, .45); transform: rotate(-3deg); }
+
+@media (max-height: 700px) { .note { padding-inline: 16px; gap: 6px; } .picks .go, .says-note .go { margin-inline: -16px; padding-inline: 16px; } .picks .chip { min-height: 40px; padding-block: 4px; font-size: 14.5px; } .picks .chips { gap: 6px; } .tiles .chip:not(.plus) { min-height: 58px; } .tiles img { width: 28px; height: 28px; } #join h2 { font-size: 22px; } .says .chip { min-height: 44px; font-size: 14.5px; } }
+
+/* ---- «عکس من»: the back of my own print, later ---- */
+#mine .stage { align-items: start; }
+.back { width: min(100%, 560px); margin: 26px auto 40px; padding: 30px 34px 34px; display: grid; gap: 22px; background: #fbf8ef url(../../public/tex/paper.webp) 50% 0 / 640px; box-shadow: 0 1px 2px rgba(20, 8, 0, .5), 0 18px 44px rgba(20, 8, 0, .45); }
+.back header { display: grid; grid-template-columns: 104px 1fr; gap: 20px; align-items: center; } .back h2 { font: 400 30px/1.5 var(--hand); outline: 0; }
+.back h3 { font: inherit; font-weight: 650; }
+.slots { display: grid; gap: 12px; }
+.slot { border: 2px dashed rgba(120, 84, 48, .5); border-radius: 3px; transition: border-color .2s, background-color .2s; } .slot.full { border: 1px solid rgba(96, 66, 34, .32); background: rgba(255, 253, 246, .7); } .slot.open { border: 1px solid rgba(96, 66, 34, .5); background: rgba(255, 253, 246, .85); }
+.slot-head { width: 100%; min-height: 58px; padding: 10px 16px; border: 0; background: none; text-align: start; display: grid; grid-template-columns: 1fr auto; gap: 1px 14px; align-items: center; } .slot-head strong { font-weight: 650; } .slot.full:not(.open) strong { font-size: 13.5px; color: var(--ink-2); font-weight: 600; }
+.slot-head .has { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; line-height: 1.7; } .slot-head .has span { display: block; } .slot:not(.full) .has { font-size: 14.5px; color: var(--ink-2); }
+.slot-head i { grid-column: 2; grid-row: 1; font-style: normal; color: var(--brick); font-weight: 650; font-size: 15px; } .slot:not(.full) .slot-head i, .open .slot-head i { font-size: 27px; line-height: 1; font-weight: 400; } .open .has { display: none; }
+@media (hover: hover) { .slot-head:hover { background: rgba(247, 212, 76, .16); } }
+.inside { padding: 0 16px 16px; display: grid; gap: 12px; animation: in .24s var(--out); } .inside form { display: grid; gap: 12px; } .inside .go { display: flex; align-items: center; gap: 18px; } .inside .err:empty { display: none; }
+.halves { display: grid; gap: 9px; } .halves .chip { text-align: start; } .half { display: grid; gap: 4px; padding: 10px 0 4px; } .half b { font-weight: 650; } .half textarea { min-height: 48px; resize: none; overflow: hidden; }
+.front { display: grid; gap: 10px; padding-top: 6px; }
+.back footer { display: grid; gap: 16px; padding-top: 20px; border-top: 1px solid rgba(96, 66, 34, .25); } .back footer .help { margin-top: 6px; } .back footer .gone .go { display: flex; gap: 16px; align-items: center; }
+@media (max-width: 560px) { .back { margin: 0 auto; padding: 22px 18px calc(26px + env(safe-area-inset-bottom)); gap: 18px; } .back header { grid-template-columns: 84px 1fr; gap: 14px; } .back h2 { font-size: 25px; } }

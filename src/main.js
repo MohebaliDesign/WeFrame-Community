@@ -2,6 +2,7 @@ import '@fontsource/lalezar/index.css';
 import '@fontsource-variable/estedad/index.css';
 import './styles/base.css';
 import './styles/layers.css';
+import './styles/join.css';
 import { $, h, wait } from './lib/dom.js';
 import { fa } from './copy/fa.js';
 import { api, mine, moves } from './lib/api.js';
@@ -14,6 +15,8 @@ import { buildAlbum } from './album/album.js';
 import { buildAbout } from './about/about.js';
 import { buildPeople } from './people/people.js';
 import { buildJoin } from './join/join.js';
+import { buildMine } from './join/mine.js';
+import { draft } from './join/draft.js';
 
 const t = fa.wall;
 let guests = [], me = mine.get(), sayTimer;
@@ -40,15 +43,25 @@ const ui = {
 const wall = new Wall($('#wall'), { ui, sound: Sound });
 if (import.meta.env.DEV || import.meta.env.VITE_DEMO) window.wall = wall;
 
-const profile = new Profile({ wall, sound: Sound, onedit: () => openJoin() });
+const profile = new Profile({ wall, sound: Sound, onedit: () => openMine() });
 const album = buildAlbum({ sound: Sound, wall });
 const about = buildAbout({ sound: Sound, wall });
 const people = buildPeople(p => { wall.find(p.guest.id); wait(420).then(() => profile.open(p)); }, { sound: Sound });
 const join = buildJoin({
-  sound: Sound,
-  onadded: async g => { me = mine.get(); guests.push(g); await hang(); wall.find(g.id); wall.sound.click(); },
-  onedited: async g => { guests = guests.map(o => (o.id === g.id ? g : o)); await hang(); wall.find(g.id); },
-  onremoved: async id => { me = null; guests = guests.filter(g => g.id !== id); await hang(); ui.say(fa.join.removed); },
+  wall, sound: Sound, guests: () => guests.filter(g => g.id !== me?.id),
+  async onadded(g) { me = mine.get(); guests.push(g); wall.prints.find(p => p.guest.slot).guest.rev = g.rev; await hang(); },
+  onsaved: g => saved(g),
+  onleft(done) { bar(); if (done && !localStorage.getItem('wf-drag')) { ui.say(t.dragHint); try { localStorage.setItem('wf-drag', '1'); } catch { /* private window */ } } },
+  onsee: id => profile.open(wall.find(id)),
+  onmore: () => openMine(),
+});
+
+const saved = async g => { guests = guests.map(o => (o.id === g.id ? g : o)); await hang(); };
+const back = buildMine({
+  sound: Sound, guests: () => guests, picture: () => wall.prints.find(p => p.guest.slot).mat.uniforms.uMap.value.image,
+  onsaved: saved,
+  async onremoved(id) { guests = guests.filter(g => g.id !== id); me = null; await hang(); ui.say('removed'); },
+  onchange: edit => join.open(edit),
 });
 
 async function tie(rope) { await rope.tie(); if (!torn.size) ui.say('tied'); }
@@ -56,26 +69,37 @@ async function tie(rope) { await rope.tie(); if (!torn.size) ui.say('tied'); }
 function many() { const b = $('#tie-all'); b.hidden = torn.size < 2; document.body.classList.toggle('many', !b.hidden); b.textContent = t.tieAll(torn.size); }
 async function tieAll() { for (const r of [...torn.keys()].sort((a, b) => b.a[1] - a.a[1])) { tie(r); await wait(320); } }
 
-async function openJoin() {
-  me = mine.get();
-  try { await join.open(me && guests.some(g => g.id === me.id) ? me : null); } catch { mine.set(null); me = null; await join.open(null); }
+async function openMine() {
+  try { await back.open(mine.get()); } catch (e) {
+    console.warn(e);
+    // taken down, by its owner on another phone or by the host
+    if (e.code === 'gone') { mine.set(null); guests = guests.filter(g => g.id !== me?.id); me = null; await hang(); ui.say(fa.join.err.gone); } else ui.say('offline');
+  }
 }
+const here = () => !!me && guests.some(g => g.id === me.id);
+/* Not async: a phone opens its keyboard only if the field gets the focus inside the tap. */
+function openJoin() { me = mine.get(); if (here()) openMine(); else { me = null; join.open(); } }
 
 const FEW = 8; // below this a number says "nearly nobody", so the newest name is shown instead
 /* Newest guests hang last. My own print, or the empty one that waits for me, is always the second on the first string. */
 async function hang() {
-  const moved = moves.all(), here = me && guests.some(g => g.id === me.id);
-  const prints = guests.map((g, i) => ({ id: g.id, rev: g.rev || 0, name: `${g.first} ${g.last}`, words: g.words, tone: g.tone, photo: g.photo, seed: g.seed ?? i, moves: moved[g.id] || 0, data: { ...g, mine: here && g.id === me.id } }));
-  const own = here ? prints.splice(prints.findIndex(p => p.id === me.id), 1)[0] : { id: 'empty', rev: 0, name: t.emptyName, words: [], seed: 77, empty: { hint: t.emptyAsk } };
-  prints.splice(Math.min(1, prints.length), 0, own);
+  const moved = moves.all(), left = draft.get();
+  const prints = guests.map((g, i) => ({ id: g.id, rev: g.rev || 0, name: `${g.first} ${g.last}`, words: g.words, tone: g.tone, photo: g.photo, seed: g.seed ?? i, moves: moved[g.id] || 0, data: { ...g, mine: g.id === me?.id } }));
+  const own = here() ? prints.splice(prints.findIndex(p => p.id === me.id), 1)[0]
+    : { id: 'empty', rev: 0, name: left ? `${left.first} ${left.last}`.trim() : t.emptyName, words: left?.words || [], photo: left?.photo, seed: 77, empty: { hint: left ? t.resumeButton : t.emptyAsk } };
+  prints.splice(Math.min(1, prints.length), 0, { ...own, slot: 'me' });
   await wall.setGuests(prints);
   people.fill(wall.prints);
-  const last = guests[guests.length - 1], some = guests.length >= FEW;
+  bar();
+}
+/* The row at the bottom and the line above it. One yellow ticket: hanging one's own print, and afterwards the others. */
+function bar() {
+  const last = guests[guests.length - 1], some = guests.length >= FEW, mine = here(), left = !mine && draft.get();
   $('#people-btn').textContent = some ? t.peopleCount(fa.digits(guests.length)) : t.people;
-  $('#people-btn').classList.toggle('paper', !here);
-  $('#join-btn').textContent = here ? t.mine : t.join;
-  $('#join-btn').classList.toggle('paper', !!here);
-  $('#newest').textContent = !some && last && last.id !== me?.id ? t.newest(last.first) : '';
+  $('#people-btn').classList.toggle('paper', !mine);
+  $('#join-btn').textContent = mine ? t.mine : left ? t.resumeButton : t.join;
+  $('#join-btn').classList.toggle('paper', mine);
+  $('#newest').textContent = left ? t.resume(left.first) : !some && last && last.id !== me?.id ? t.newest(last.first) : '';
 }
 
 function controls() {

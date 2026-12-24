@@ -15,9 +15,13 @@ export function cleanGuest(b) {
     likes: splitLikes(b.likes).slice(0, LIMITS.likes).map(w => line(w, LIMITS.like)),
     link: b.link ? webLink(b.link) : '', song: '',
     tone: TONES.includes(b.tone) ? b.tone : 'color', tape: TAPES.includes(b.tape) ? b.tape : 'cream',
+    newcomer: typeof b.newcomer === 'boolean' ? b.newcomer : null,
   };
   if (!g.first || !g.last) throw new Refused('name');
-  if (g.words.length !== 3) throw new Refused('words');
+  // one answer to each question is enough, three at most
+  if (!g.words.length) throw new Refused('words');
+  if (!g.weekend.length) throw new Refused('weekend');
+  if (!g.opener) throw new Refused('opener');
   if (g.link === null || g.link.length > LIMITS.link) throw new Refused('link');
   if (b.song) { const id = trackId(b.song); if (!id) throw new Refused('song'); g.song = `https://open.spotify.com/track/${id}`; }
   return g;

@@ -1,5 +1,5 @@
 import { route, brake, same } from '../server/http.js';
-import { host, readWall } from '../server/wall.js';
+import { host } from '../server/wall.js';
 import { Refused } from '../server/validate.js';
 
 /* The host's page. The key is ADMIN_KEY from the project settings, at least 12 characters. */
@@ -13,7 +13,7 @@ const only = fn => async req => {
 const id = req => { const v = String(req.query.id || ''); if (!/^[0-9a-f-]{36}$/.test(v)) throw new Refused('gone', 404); return v; };
 
 export default route({
-  GET: only(() => readWall()),
+  GET: only(() => host.read()),
   POST: only(req => host.addShot(req.body || {})),
   PATCH: only(req => host.editShot(id(req), req.body || {})),
   DELETE: only(req => (req.query.what === 'guest' ? host.removeGuest(id(req)) : host.removeShot(id(req)))),

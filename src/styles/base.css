@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: #d3cabb; }
 html.lock { overflow: hidden; scrollbar-gutter: stable; background: #2b231d; }
-.lock #bar, .lock #hint, .lock #demo { opacity: 0 !important; transition-delay: 0s; }
+.lock #bar, .lock #hint, .lock #newest, .lock #demo, .joining #meetup, .joining .tag { opacity: 0 !important; transition-delay: 0s; }
 body { margin: 0; font: 400 16px/1.75 var(--body); color: var(--ink); overflow-x: hidden; }
 h1, h2, h3, p, ul, ol, figure, fieldset { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }

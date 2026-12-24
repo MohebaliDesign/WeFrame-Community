@@ -43,6 +43,17 @@ export const HALVES = [
   ['توی دورهمی منو کنار', 'پیدا می‌کنی.', 'ظرف چیپس'],
 ];
 
+/** The finished sentences are lines of the "about me" text. Read back: [start, what was written, end], and the lines that are none of ours. */
+export function readHalves(bio) {
+  const done = [], rest = [];
+  for (const line of String(bio || '').split('\n').map(s => s.trim()).filter(Boolean)) {
+    const f = HALVES.find(([a, b]) => line.startsWith(a) && line.endsWith(b));
+    f ? done.push([f[0], line.slice(f[0].length, f[1] ? -f[1].length : undefined).trim(), f[1]]) : rest.push(line);
+  }
+  return { done, rest };
+}
+export const writeHalves = (done, rest) => [...done.filter(d => d[1].trim()).map(([a, x, b]) => [a, x.trim(), b].filter(Boolean).join(' ')), ...rest].join('\n');
+
 /** Three sentences: weekend things first, then words, then the general one. A sentence that is already on the wall goes to the back. */
 export function suggest(weekend, words, onWall = []) {
   const used = new Set(onWall), all = [];
