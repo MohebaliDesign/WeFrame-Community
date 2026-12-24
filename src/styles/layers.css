@@ -158,12 +158,16 @@
 .leaf li button { width: 100%; height: 100%; display: grid; grid-template-columns: 78px 1fr; gap: 18px; align-items: center; text-align: start; border: 0; padding: 6px 4px; background: none; border-radius: 3px; transition: background .15s; }
 .leaf li i { position: relative; display: block; padding: 4px 4px 9px; background: #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .42); transform: rotate(-2.2deg); transition: transform .2s var(--out); } .leaf li:nth-child(2n) i { transform: rotate(1.7deg); }
 .leaf li canvas { display: block; width: 100%; height: auto; }
-.leaf li b { display: block; font: 400 21px/1.65 var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li small, .leaf li em { display: block; font-size: 14.5px; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li em { font-style: normal; color: var(--brick); font-weight: 550; }
+.leaf li b { display: block; font: 400 21px/1.65 var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li small, .leaf li em { display: block; font-size: 14.5px; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li em { font-style: normal; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.65; text-wrap: pretty; }
 @media (hover: hover) { .leaf li button:hover { background: rgba(249, 222, 96, .26); } .leaf li button:hover i { transform: rotate(0) scale(1.05); } }
 .leaf li button:active { background: rgba(249, 222, 96, .42); }
 .leaf footer { margin-top: auto; min-height: 50px; display: flex; align-items: center; justify-content: space-between; padding-top: 6px; } .folio { color: var(--ink-2); font-size: 14px; } .leaf.r footer { flex-direction: row; } .leaf.r .folio, .leaf.l .corner { margin-inline-start: auto; }
 .leaf.r .folio { order: 0; } .corner { border: 0; background: none; min-height: 44px; padding: 6px 2px; font-weight: 650; color: var(--brick); text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
 .none { padding: 40px 0 20px; text-wrap: balance; text-align: center; font: 400 22px/1.8 var(--hand); } .none:empty { display: none; }
+
+/* few people: nothing to search or sort yet */
+.few .holder { display: none; } .few .order button { visibility: hidden; }
+.fal { display: block; margin: 20px auto 0; } .fal[hidden] { display: none; }
 
 /* a page on its way over */
 .over, .stay, .dark { position: absolute; top: 0; height: 100%; width: 50%; } .over { z-index: 3; transform-style: preserve-3d; }
@@ -173,18 +177,17 @@
 .over.one { width: 100%; right: 0; overflow: hidden; transform-origin: 100% 50%; }
 
 /* the slip that falls out of the book */
-.slip { position: absolute; z-index: 5; top: 74px; inset-inline: 0; margin-inline: auto; width: min(400px, calc(100% - 24px)); padding: 24px 28px 16px; text-align: center; background: linear-gradient(rgba(255, 255, 255, .2), transparent), #fbe9a4 url(../../public/tex/paper.webp) 40% 30% / 520px; background-blend-mode: normal, multiply; box-shadow: 0 1px 2px rgba(50, 28, 8, .5), 0 18px 40px rgba(50, 28, 8, .42); }
+.slip { position: absolute; z-index: 5; top: 74px; scroll-margin: 84px 0 24px; inset-inline: 0; margin-inline: auto; width: min(400px, calc(100% - 24px)); padding: 24px 28px 16px; text-align: center; background: linear-gradient(rgba(255, 255, 255, .2), transparent), #fbe9a4 url(../../public/tex/paper.webp) 40% 30% / 520px; background-blend-mode: normal, multiply; box-shadow: 0 1px 2px rgba(50, 28, 8, .5), 0 18px 40px rgba(50, 28, 8, .42); }
 .slip .lab { font-weight: 600; color: #5d4526; } .slip i { display: block; width: 128px; margin: 12px auto 8px; padding: 6px 6px 14px; background: #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .5); transform: rotate(-2deg); } .slip canvas { display: block; width: 100%; height: auto; }
 .slip h3 { font-size: 28px; } .slip .say { margin: 4px 0 16px; line-height: 1.85; text-wrap: balance; } .slip div { display: flex; flex-wrap: wrap; gap: 2px 20px; justify-content: center; align-items: center; } .slip .btn { flex: 1 0 100%; }
 
 @media (max-width: 860px) {
-  #people .stage { padding-inline: 10px; } .top { gap: 12px; margin-bottom: 26px; padding-inline-end: 0; } .top h2 { flex: 1 0 100%; padding-inline-end: 58px; } .holder { flex: 1 1 200px; padding-inline: 26px; } .fal { padding-inline: 20px; }
-  /* two rows of tabs, the back row looking out above the front one */
-  .book { padding-top: 116px; } .book.single { padding-top: 50px; } .single .index { margin-top: -58px !important; } .index { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); padding-inline: 10px; margin: -124px 0 -18px; } .index button { flex-direction: column; gap: 0; height: 84px; padding: 5px 2px 26px; font-size: 12.5px; } .index button.front { margin-top: -18px; z-index: 1; } .index img { width: 28px; height: 28px; } .index span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #people .stage { padding-inline: 10px; } .top { gap: 12px; margin-bottom: 26px; padding-inline-end: 0; } .top h2 { flex: 1 0 100%; padding-inline-end: 58px; } .holder { flex: 1 1 200px; padding-inline: 26px; }
+  .book { padding-top: 50px; } .index { display: grid; grid-template-columns: repeat(4, 1fr); padding-inline: 10px; margin: -58px 0 -18px; } .index button:nth-child(n + 5) { display: none; } .index button { flex-direction: column; gap: 0; height: 84px; padding: 5px 2px 26px; font-size: 12.5px; } .index img { width: 28px; height: 28px; } .index span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .index button[aria-pressed="true"] { height: 84px; transform: translateY(-3px); padding-bottom: 26px; }
   .cover { padding: 9px 9px 12px; } .cover::before { inset: 5px 4px 6px; } .pages { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 580px; } .over.one { top: 55px; } .leaf.l { display: contents; } .leaf.l > ul, .leaf.l > footer, .leaf.r > footer { display: none; } .leaf { padding: 16px 18px 20px; }
   .leaf.l > .order { grid-row: 1; background: linear-gradient(90deg, rgba(70, 40, 12, .34), rgba(70, 40, 12, .10) 4%, rgba(255, 255, 255, .25) 11%, transparent 26%), #fffaec url(../../public/tex/paper.webp) 50% 100% / 620px; margin: 0; height: auto; border: 0; padding: 10px 18px 0; justify-content: space-between; font-size: 14px; } .leaf.r > header { height: 76px; } .leaf.r > header img { width: 58px; height: 58px; }
-  .leaf li button { grid-template-columns: 74px 1fr; gap: 14px; }
+  .leaf li button { grid-template-columns: 74px 1fr; gap: 14px; } .few .leaf.l > .order { display: none; } .few .pages { grid-template-rows: 1fr; }
 }
 
 /* ---- Fields: lines on a card that ask to be written on ---- */

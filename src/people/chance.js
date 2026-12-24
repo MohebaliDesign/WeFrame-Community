@@ -7,7 +7,7 @@ import { fa } from '../copy/fa.js';
 export class Chance {
   constructor({ pages, turn, people }) {
     Object.assign(this, { pages, turn, people });
-    this.button = h('button', { class: 'btn fal', onclick: () => this.take() }, fa.people.chance.take);
+    this.button = h('button', { class: 'btn paper fal', onclick: () => this.take() }, fa.people.chance.take);
     this.slip = null; this.last = null; this.run = 0;
   }
   async take() {
