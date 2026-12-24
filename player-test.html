@@ -1,0 +1,9 @@
+<!doctype html><html dir=rtl><body style="background:#2a211a;margin:0"><canvas id=c style="width:640px;height:640px;display:block"></canvas><script type=module>
+import '@fontsource/lalezar/index.css'; import '@fontsource-variable/estedad/index.css';
+import {Player} from '/src/player/player.js';import {load} from '/src/wall/textures.js';
+await Promise.all(['60px Lalezar','500 34px "Estedad Variable"'].map(f=>document.fonts.load(f,'سلام we')));
+const q=()=>{};const p=window.p=new Player(document.getElementById('c'),{sound:{paper:q,clunk:q,click:q},on:{want:k=>p.setPlaying(k==='play'),state:q}});p.frozen=true;p.reduced=true;
+const cover=await load('/demo/3.webp');
+await p.init();p.setSong({title:'جادهٔ شمال',by:'نیلوفر آذری',cover},'teal');
+p.shot=()=>{for(let i=0;i<30;i++)p.step(1/30);p.draw();return p.cv.toDataURL('image/png')};window.ready=true;
+</script>

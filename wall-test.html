@@ -1,0 +1,12 @@
+<!doctype html><html lang=fa dir=rtl><body style="margin:0"><canvas id=wall style="position:fixed;inset:0;width:100%;height:100%"></canvas><div id=height></div>
+<script type=module>
+import '@fontsource/lalezar/index.css'; import '@fontsource-variable/estedad/index.css';
+import {Wall} from '/src/wall/wall.js'; import {demoGuests} from '/src/lib/demo.js'; import {Sound} from '/src/lib/sound.js';
+await Promise.all(['60px Lalezar','500 34px "Estedad Variable"'].map(f=>document.fonts.load(f,'سلام we')));
+const w=window.wall=new Wall(document.getElementById('wall'),{sound:Sound,ui:{busy:()=>true,place(){},torn(){},tied(){},say(){},open(){},moved(){}}}); w.frozen=true;
+await w.init(); const n=+new URLSearchParams(location.search).get('n')||14;
+const gs=demoGuests(n).map(g=>({...g,name:g.first+' '+g.last})); if(n<30) gs.push({id:'you',empty:{hint:'عکس خودت رو آویزون کن'},name:'جای تو خالیه',words:[],seed:77});
+gs.forEach((g,i)=>g.moves=i%5===2?7:0);
+await w.setGuests(gs); await w.setSign('/demo/m1.jpg');
+for(let i=0;i<150;i++) w.step(1/60); w.draw(); window.ready=true;
+</script></body></html>

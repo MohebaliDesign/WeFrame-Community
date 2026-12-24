@@ -1,0 +1,120 @@
+import '@fontsource/lalezar/index.css';
+import '@fontsource-variable/estedad/index.css';
+import './styles/base.css';
+import './styles/layers.css';
+import { $, h, wait } from './lib/dom.js';
+import { fa } from './copy/fa.js';
+import { api, mine, moves } from './lib/api.js';
+import { current, show } from './lib/layers.js';
+import { load } from './wall/textures.js';
+import { Sound } from './lib/sound.js';
+import { Wall } from './wall/wall.js';
+import { Profile } from './profile/profile.js';
+import { buildAlbum } from './album/album.js';
+import { buildAbout } from './about/about.js';
+import { buildPeople } from './people/people.js';
+import { buildJoin } from './join/join.js';
+
+const t = fa.wall;
+let guests = [], me = mine.get(), sayTimer;
+const torn = new Map(); // string -> its own button
+
+const ui = {
+  busy: () => !!current(),
+  place(k, b) { Object.assign($(`#${k}-btn`).style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); },
+  say(k) { const e = $('#say'); $('#hint').classList.remove('on'); e.textContent = t[k] || k; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 4600); },
+  /** Every torn string gets its own button, right where it broke. */
+  torn(rope, at) {
+    const [x, y] = wall.toScreen(...at), old = torn.get(rope), b = old || h('button', { class: 'btn tie', onclick: () => tie(rope) }, t.tie);
+    Object.assign(b.style, { left: `${Math.min(innerWidth - 80, Math.max(80, x))}px`, top: `${y}px` });
+    if (old) return;
+    torn.set(rope, b);
+    setTimeout(() => { if (torn.get(rope) === b) $('#ties').append(b); }, 700);
+    many();
+    ui.say(torn.size > 1 ? t.tornMore(torn.size) : 'torn');
+  },
+  tied(rope) { torn.get(rope)?.remove(); torn.delete(rope); many(); },
+  open: p => (p.guest.empty ? openJoin() : profile.open(p)),
+  moved: p => moves.save(p.guest.id, p.moves),
+};
+const wall = new Wall($('#wall'), { ui, sound: Sound });
+if (import.meta.env.DEV || import.meta.env.VITE_DEMO) window.wall = wall;
+
+const profile = new Profile({ wall, sound: Sound, onedit: () => openJoin() });
+const album = buildAlbum({ sound: Sound, wall });
+const about = buildAbout({ sound: Sound, wall });
+const people = buildPeople(p => { wall.find(p.guest.id); wait(420).then(() => profile.open(p)); }, { sound: Sound });
+const join = buildJoin({
+  sound: Sound,
+  onadded: async g => { me = mine.get(); guests.push(g); await hang(); wall.find(g.id); wall.sound.click(); },
+  onedited: async g => { guests = guests.map(o => (o.id === g.id ? g : o)); await hang(); wall.find(g.id); },
+  onremoved: async id => { me = null; guests = guests.filter(g => g.id !== id); await hang(); ui.say(fa.join.removed); },
+});
+
+async function tie(rope) { await rope.tie(); if (!torn.size) ui.say('tied'); }
+/* Two or more: they can also be tied in one go, because some of them may be further down the wall. */
+function many() { const b = $('#tie-all'); b.hidden = torn.size < 2; document.body.classList.toggle('many', !b.hidden); b.textContent = t.tieAll(torn.size); }
+async function tieAll() { for (const r of [...torn.keys()].sort((a, b) => b.a[1] - a.a[1])) { tie(r); await wait(320); } }
+
+async function openJoin() {
+  me = mine.get();
+  try { await join.open(me && guests.some(g => g.id === me.id) ? me : null); } catch { mine.set(null); me = null; await join.open(null); }
+}
+
+/* Newest guests hang last, and one empty place waits after them. */
+async function hang() {
+  const moved = moves.all(), here = me && guests.some(g => g.id === me.id);
+  const prints = guests.map((g, i) => ({ id: g.id, rev: g.rev || 0, name: `${g.first} ${g.last}`, words: g.words, tone: g.tone, photo: g.photo, seed: g.seed ?? i, moves: moved[g.id] || 0, data: { ...g, mine: here && g.id === me.id } }));
+  if (!here) prints.push({ id: 'empty', rev: 0, name: t.emptyName, words: [], seed: 77, empty: { hint: t.emptyHint } });
+  await wall.setGuests(prints);
+  people.fill(wall.prints);
+  $('#people-btn').textContent = t.people(fa.digits(guests.length));
+  $('#join-btn').textContent = here ? t.mine : t.join;
+}
+
+function controls() {
+  $('#album-btn .tag').textContent = t.album; $('#about-btn .tag').textContent = t.about;
+  $('#album-btn').onclick = () => album.open();
+  $('#about-btn').onclick = () => about.open();
+  $('#people-btn').onclick = () => show(people, matchMedia('(pointer: fine)').matches ? { focus: people.search } : {});
+  $('#join-btn').onclick = () => openJoin();
+  $('#tie-all').onclick = tieAll;
+  const m = $('#mute'), paint = () => { m.setAttribute('aria-pressed', String(Sound.muted)); m.setAttribute('aria-label', Sound.muted ? t.unmute : t.mute); };
+  m.onclick = () => { Sound.mute(!Sound.muted); paint(); }; paint();
+}
+function hint() {
+  if (localStorage.getItem('wf-hint')) return;
+  const e = $('#hint');
+  e.textContent = matchMedia('(pointer: coarse)').matches ? t.hint.touch : t.hint.mouse;
+  setTimeout(() => e.classList.add('on'), 1500);
+  const off = () => { e.classList.remove('on'); try { localStorage.setItem('wf-hint', '1'); } catch { /* private window */ } removeEventListener('pointerup', off); };
+  setTimeout(() => addEventListener('pointerup', off), 1500);
+}
+function stop(text, retry) { const f = $('#fallback'); f.hidden = false; f.firstChild.textContent = text; f.lastChild.textContent = t.retry; f.lastChild.hidden = !retry; f.lastChild.onclick = retry; document.body.classList.add('ready'); }
+
+async function start() {
+  controls();
+  $('#fallback').hidden = true;
+  let data;
+  try {
+    const fonts = ['60px Lalezar', '500 34px "Estedad Variable"', '700 34px "Estedad Variable"'];
+    [data] = await Promise.all([api.wall(), Promise.race([Promise.all(fonts.map(f => document.fonts.load(f, 'سلام we 12'))), wait(6000)])]);
+  } catch (e) { console.warn(e); stop(t.offline, start); return; }
+  guests = data.guests;
+  album.set(data.album);
+  const sign = data.album.find(a => a.sign) || null;
+  if (sign) load(sign.src).then(p => about.picture(p)).catch(() => about.picture(null)); else about.picture(null);
+  try { await wall.init(); await hang(); if (sign) wall.setSign(sign.src); } catch (e) {
+    console.warn(e);
+    document.body.classList.add('flat');
+    $('#fallback').after(h('ul', { class: 'flat-wall' }, guests.map(g => h('li', {}, h('img', { src: g.photo, alt: '' }), h('b', {}, `${g.first} ${g.last}`), h('span', {}, g.words.join('، ')), h('p', {}, g.opener)))));
+    stop(t.noWebgl);
+    return;
+  }
+  document.body.classList.add('ready');
+  wall.warm().catch(() => {});
+  import('./album/book.js').catch(() => {});
+  hint();
+  if (import.meta.env.VITE_DEMO === '1') (await import('./lib/demo-bar.js')).demoBar(wall);
+}
+start();
