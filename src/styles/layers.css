@@ -6,9 +6,10 @@
 .turns { display: flex; align-items: center; justify-content: center; gap: 14px; color: #f3ead7; min-height: 46px; }
 
 /* ---- A guest ---- */
-#guest .stage { grid-template-columns: auto minmax(0, 620px); justify-content: center; gap: clamp(28px, 5vw, 84px); padding: 24px clamp(20px, 5vw, 80px); }
+#guest .stage { padding: 24px 20px; } #guest:not(.listen) .stereo { display: none; }
+#guest.listen .stage { grid-template-columns: auto minmax(0, 620px); justify-content: center; gap: clamp(28px, 5vw, 84px); padding: 24px clamp(20px, 5vw, 80px); }
 .desk { display: grid; gap: 18px; }
-.pile { position: relative; height: min(calc(100vh - 128px), 780px); aspect-ratio: 3 / 4; touch-action: pan-y; }
+.pile { position: relative; height: min(calc(100vh - 128px - var(--tape, 0px)), 780px); aspect-ratio: 3 / 4; touch-action: pan-y; }
 .sheet { position: absolute; inset: 0; container-type: inline-size; opacity: 0; background: url(../../public/tex/letter.webp) 0 0 / 100% 100%; box-shadow: 0 1px 2px rgba(20, 8, 0, .5), 0 14px 34px rgba(20, 8, 0, .42); transform-origin: 50% 6%; }
 .sheet.s1 { background-position: 100% 100%; background-size: 118% 118%; } .sheet.s2 { background-position: 0 60%; background-size: 124% 124%; }
 .paper .sheet { opacity: 1; }
@@ -30,6 +31,11 @@
 .work a { display: inline-block; font-weight: 650; padding: 8px 0; text-underline-offset: 7px; text-decoration-thickness: 1px; }
 .no { position: absolute; bottom: 3.2%; left: 8.5%; font-family: var(--hand); color: var(--ink-2); font-size: 18px; }
 
+/* the cassette, waiting */
+#guest:has(.tapeline:not([hidden])) { --tape: 74px; }
+.tapeline { justify-self: center; display: flex; align-items: center; gap: 15px; max-width: 100%; min-height: 60px; padding: 4px 6px; border: 0; background: none; color: #f3ead7; text-align: start; border-radius: 4px; opacity: 0; transition: opacity .3s; } .paper .tapeline { opacity: 1; } .tapeline[hidden] { display: none; }
+.tapeline canvas { flex: none; width: 82px; height: auto; padding: 4px 4px 13px; background: var(--shell); border-radius: 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 2px 6px rgba(10, 5, 0, .6); transform: rotate(-2deg); transition: transform .2s var(--out); } .tapeline b { display: block; font: 400 19px/1.6 var(--hand); overflow-wrap: anywhere; } .tapeline small { font-size: 14px; color: #e2d3b6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+@media (hover: hover) { .tapeline:hover canvas { transform: rotate(0) translateY(-3px); } }
 .stereo { width: 100%; display: grid; justify-items: center; gap: 12px; color: #f3ead7; opacity: 0; transform: translateY(18px); transition: opacity .5s .35s, transform .6s .35s var(--out); }
 .on .stereo { opacity: 1; transform: none; }
 .radio { width: 100%; aspect-ratio: 1.02; max-height: calc(100vh - 250px); display: block; touch-action: pan-y; opacity: 0; transition: opacity .5s; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
@@ -47,8 +53,8 @@
 .spotify { width: min(100%, 440px); } .spotify:empty { display: none; } .spotify iframe { display: block; border: 0; border-radius: 12px; width: 100%; height: 80px; } .spotify p { text-align: center; font-size: 15px; }
 
 @media (max-width: 960px), (max-aspect-ratio: 1) {
-  #guest .stage { grid-template-columns: minmax(0, 1fr); padding: 68px 16px 40px; gap: 26px; justify-items: center; align-content: start; }
-  .desk { width: min(100%, 520px); } .pile { width: 100%; height: auto; aspect-ratio: 3 / 4.5; }
+  #guest .stage, #guest.listen .stage { grid-template-columns: minmax(0, 1fr); padding: 68px 16px 40px; gap: 26px; justify-items: center; align-content: start; }
+  .desk { width: min(100%, 520px); } .pile { width: 100%; height: auto; aspect-ratio: 3 / 4.8; } .write { inset-block: 6.5% 7%; } .write > * + * { margin-top: 1em; }
   .radio { max-height: none; } .stereo { max-width: 520px; }
 }
 
