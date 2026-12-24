@@ -370,9 +370,6 @@ def hello():
     return cut(pic, np.asarray(m) > 127, 11, 3.2, 51)
 
 
-for job in (camera, tape, tv, tea):
-    if "--skip" not in sys.argv:
-        job()
 O = lambda n: Image.open(f"{OUT}/st-{n}.png")
 
 
@@ -391,16 +388,24 @@ def label_tint(h, w):
     return t
 
 
-save(cut(*halftone(O("camera"), (620, 524)), 13, 5, 1), "camera")
-save(cut(*halftone(O("tape"), (640, 436), tint=label_tint), 13, 5, 61), "tape")
-save(cut(*halftone(O("tv"), (520, 657), tint=screen_tint), 12, 5, 71), "tv")
-t = O("tea").resize((480, 590), Image.LANCZOS)
-save(cut(t, np.asarray(t.getchannel("A")) > 90, 13, 5, 81), "tea")
-save(torn_star(), "star", 560)
-save(crayon(), "crayon", 520)
-save(flower(), "flower")
-save(stamp(), "stamp")
-save(ticket(), "ticket", 640)
-save(hello(), "hello")
-strip(420, 104, (232, 206, 160), 91).save(f"{PUBLIC}/tape-0.webp", quality=88)
-strip(420, 104, (246, 206, 96), 101).save(f"{PUBLIC}/tape-1.webp", quality=88)
+def main():
+    for job in (camera, tape, tv, tea):
+        if "--skip" not in sys.argv:
+            job()
+    save(cut(*halftone(O("camera"), (620, 524)), 13, 5, 1), "camera")
+    save(cut(*halftone(O("tape"), (640, 436), tint=label_tint), 13, 5, 61), "tape")
+    save(cut(*halftone(O("tv"), (520, 657), tint=screen_tint), 12, 5, 71), "tv")
+    t = O("tea").resize((480, 590), Image.LANCZOS)
+    save(cut(t, np.asarray(t.getchannel("A")) > 90, 13, 5, 81), "tea")
+    save(torn_star(), "star", 560)
+    save(crayon(), "crayon", 520)
+    save(flower(), "flower")
+    save(stamp(), "stamp")
+    save(ticket(), "ticket", 640)
+    save(hello(), "hello")
+    strip(420, 104, (232, 206, 160), 91).save(f"{PUBLIC}/tape-0.webp", quality=88)
+    strip(420, 104, (246, 206, 96), 101).save(f"{PUBLIC}/tape-1.webp", quality=88)
+
+
+if __name__ == "__main__":
+    main()

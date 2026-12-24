@@ -62,6 +62,8 @@ export class Profile {
     mini.getContext('2d').drawImage(this.photo, 0, 0);
     const blocks = [h('header', {}, h('div', { class: 'mini' }, mini, h('i')), h('div', {}, h('h2', {}, `${g.first} ${g.last}`), h('p', { class: 'words' }, g.words.join('، '))))];
     blocks.push(h('section', { class: 'opener' }, h('h3', {}, t.opener), h('p', {}, g.opener || t.noOpener)));
+    const both = this.both(g);
+    if (both.length) blocks.push(h('section', { class: 'both' }, h('h3', {}, t.both), h('p', {}, both.join('، '))));
     if (g.weekend?.length) blocks.push(part(t.weekend, h('p', {}, g.weekend.join('، '))));
     if (g.likes?.length) blocks.push(part(t.likes, h('p', {}, g.likes.join('، '))));
     if (g.bio) { const s = part(t.bio, h('div', { class: 'flow' }, g.bio.split(/\n+/).filter(Boolean).map(p => h('p', {}, p)))); s.dataset.flow = 1; blocks.push(s); }
@@ -76,6 +78,14 @@ export class Profile {
     this.at = 0;
     this.turns.hidden = n < 2;
     this.stack(true);
+  }
+
+  /* What the visitor and this guest share, once the visitor has a print of their own here. A ready reason to talk, never a score. */
+  both(g) {
+    const me = this.wall.prints.find(p => p.guest.data?.mine)?.guest.data;
+    if (!me || g.mine) return [];
+    const mine = new Set([me.city, me.weekend, me.likes].flat().filter(Boolean).map(s => s.trim()));
+    return [...new Set([g.weekend, g.likes, g.city].flat().filter(Boolean).map(s => s.trim()))].filter(s => mine.has(s));
   }
 
   /* The sheet being read lies on top and straight, the others peek out behind it. */

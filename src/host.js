@@ -16,13 +16,13 @@ async function call(method, query = '', body) {
   if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { status: r.status });
   return d;
 }
-const says = { key: 'این کلید درست نیست.', 'no-key': 'هنوز ADMIN_KEY رو تو تنظیمات Vercel نذاشتی، یا کمتر از ۱۲ حرفه.', busy: 'چند بار پشت سر هم اشتباه شد. ده دقیقه دیگه امتحان کن.', 'photo-size': 'این عکس زیادی بزرگه.', photo: 'این فایل عکس نیست.' };
-const oops = e => says[e.message] || 'نشد. یه بار دیگه امتحان کن.';
+const says = { key: 'این کلید درست نیست.', 'no-key': 'هنوز ADMIN_KEY رو توی تنظیمات Vercel نذاشتی، یا کمتر از ۱۲ حرفه.', busy: 'چند بار پشت سر هم اشتباه شد. ده دقیقه دیگه امتحان کن.', 'photo-size': 'حجم این عکس زیاده.', photo: 'این فایل عکس نیست.' };
+const oops = e => says[e.message] || 'ذخیره نشد. یه بار دیگه امتحان کن.';
 
 function login(text = '') {
   const i = h('input', { type: 'password', autocomplete: 'current-password', id: 'k', 'aria-describedby': 'ke' });
   root.replaceChildren(h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); key = i.value.trim(); await open(); } },
-    h('h1', {}, 'پشت صحنهٔ دیوار'), h('div', { class: 'field' }, h('label', { for: 'k' }, 'کلید میزبان'), i, h('p', { class: 'err', id: 'ke', role: 'alert' }, text)), h('button', { class: 'btn' }, 'بیا تو')));
+    h('h1', {}, 'پشت صحنه‌ی دیوار'), h('div', { class: 'field' }, h('label', { for: 'k' }, 'کلید میزبان'), i, h('p', { class: 'err', id: 'ke', role: 'alert' }, text)), h('button', { class: 'btn' }, 'بیا تو')));
   i.focus();
 }
 
@@ -44,19 +44,19 @@ async function open(note = '') {
   const sure = (label, fn) => { const b = h('button', { class: 'link' }, label); b.addEventListener('click', e => { if (b.dataset.sure) return act(fn)(e); b.dataset.sure = 1; b.textContent = 'مطمئنی؟ دوباره بزن'; setTimeout(() => { delete b.dataset.sure; b.textContent = label; }, 4000); }); return b; };
   const file = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'sr', id: 'f', onchange: async () => {
     let n = 0;
-    try { for (const f of file.files) { say.textContent = `داریم می‌چسبونیم… ${++n}`; await call('POST', '', { photo: await shrink(f), caption: '' }); } await open('چسبوندیم. حالا زیر هرکدوم یه چیزی بنویس.'); } catch (e) { say.textContent = oops(e); }
+    try { for (const f of file.files) { say.textContent = `داریم می‌چسبونیم… ${fa.digits(++n)}`; await call('POST', '', { photo: await shrink(f), caption: '' }); } await open('چسبوندیم. حالا زیر هر کدوم یه جمله بنویس.'); } catch (e) { say.textContent = oops(e); }
   } });
   root.replaceChildren(h('div', { class: 'panel' },
-    h('h1', {}, 'پشت صحنهٔ دیوار'), say,
-    h('section', {}, h('h2', {}, 'آلبوم دورهمی‌ها'), h('p', { class: 'help' }, 'عکس‌ها به همین ترتیب تو آلبوم می‌چسبن. زیر هرکدوم یه جملهٔ کوتاه بنویس.'),
+    h('h1', {}, 'پشت صحنه‌ی دیوار'), say,
+    h('section', {}, h('h2', {}, 'آلبوم دورهمی‌ها'), h('p', { class: 'help' }, 'عکس‌ها به همین ترتیب توی آلبوم می‌رن. زیر هر کدوم یه جمله‌ی کوتاه بنویس.'),
       h('ul', { class: 'shots' }, d.album.map(a => {
-        const i = h('input', { type: 'text', value: a.caption, maxlength: '120', placeholder: 'کی بود، کجا بود، چی شد؟', 'aria-label': 'نوشتهٔ زیر عکس' });
+        const i = h('input', { type: 'text', value: a.caption, maxlength: '120', placeholder: 'کی بود، کجا بود، چی شد؟', 'aria-label': 'نوشته‌ی زیر عکس' });
         return h('li', {}, h('img', { src: a.src, alt: '' }), h('div', {}, i, h('div', { class: 'row' },
           h('button', { class: 'btn paper', onclick: act(async () => { await call('PATCH', `?id=${a.id}`, { caption: i.value }); await open('ذخیره شد.'); }) }, 'ذخیره کن'),
           h('button', { class: 'chip', 'aria-pressed': String(a.sign), onclick: act(async () => { await call('PATCH', `?id=${a.id}`, { sign: !a.sign }); await open(); }) }, 'پشت قاب وی‌فریم'),
-          sure('بردارش', async () => { await call('DELETE', `?what=shot&id=${a.id}`); await open('برداشتیمش.'); }))));
+          sure('بردارش', async () => { await call('DELETE', `?what=shot&id=${a.id}`); await open('برش داشتیم.'); }))));
       })), file, h('label', { for: 'f', class: 'btn', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } }, 'عکس اضافه کن')),
     h('section', {}, h('h2', {}, `آدم‌های روی دیوار (${fa.digits(d.guests.length)})`),
-      h('ul', { class: 'folk' }, d.guests.map(g => h('li', {}, h('img', { src: g.photo, alt: '' }), h('div', {}, h('b', {}, `${g.first} ${g.last}`), h('small', {}, g.words.join('، '))), sure('از دیوار بردار', async () => { await call('DELETE', `?what=guest&id=${g.id}`); await open('برداشتیمش.'); })))))));
+      h('ul', { class: 'folk' }, d.guests.map(g => h('li', {}, h('img', { src: g.photo, alt: '' }), h('div', {}, h('b', {}, `${g.first} ${g.last}`), h('small', {}, g.words.join('، '))), sure('از دیوار بردار', async () => { await call('DELETE', `?what=guest&id=${g.id}`); await open('برش داشتیم.'); })))))));
 }
 key ? open() : login();

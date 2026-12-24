@@ -30,13 +30,14 @@ export function buildAlbum({ sound, wall }) {
     try {
       const { Book } = await code;
       if (mine !== turn) return;
-      const b = book = new Book(cv, { sound, on: { change: s => { state = s; paint(); }, zoom: paint, away: () => hide(L), table: () => L.el.classList.add('table') } });
+      const b = book = new Book(cv, { sound, on: { change: s => { state = s; paint(); }, zoom: paint, away: () => hide(L), table: on => { L.el.classList.toggle('table', on); }, light: () => L.el.classList.remove('on') } });
       if (import.meta.env.DEV) window.__book = b;
       await b.init();
       if (mine !== turn) return;
       const pages = b.fill(photos);
       await shown;
       await b.arrive(wall.rect('album'), async () => { L.el.classList.add('ready'); await wall.take('album', true); });
+      if (mine !== turn) return;
       L.el.classList.add('table');
       await pages;
     } catch (e) { console.warn('album', e); L.el.classList.add('flat', 'table', 'ready'); L.stage.append(flat(photos)); }
@@ -45,10 +46,19 @@ export function buildAlbum({ sound, wall }) {
     paint();
     if (document.activeElement === L.close && !next.hidden) next.focus({ preventScroll: true });
   };
+  L.hurry = () => book?.hurry();
+  // shut, tied up and back on its shelf
   L.onclose = async () => {
     if (book?.zoomed) { book.zoom(null); return false; }
-    turn++;
-    setTimeout(() => { book?.dispose(); book = null; L.el.classList.remove('ready', 'table'); wall.put('album'); }, 300);
+    turn++; landed = false; prev.hidden = next.hidden = true;
+    const b = book, ready = L.el.classList.contains('ready');
+    if (b && ready && wall.r) {
+      try { await b.leave(wall.frozen ? null : wall.rect('album')); } catch (e) { console.warn('album', e); }
+      await wall.put('album', b.reduced ? 1 : 0.3);
+    }
+    b?.dispose(); if (book === b) book = null;
+    L.el.classList.remove('ready', 'table');
+    return b?.reduced ? undefined : 'faded';
   };
   L.onkey = e => { if (e.key === 'ArrowLeft') book?.go(1); if (e.key === 'ArrowRight') book?.go(-1); };
   return L;

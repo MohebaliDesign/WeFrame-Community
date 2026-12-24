@@ -90,13 +90,16 @@ void main() {
     grip += exp(-pow(d.x / 0.085, 2.0)) * exp(-d.y * 7.5) * (1.0 - uFlat);
   }
   vec3 n = normalize(vN) * (face ? 1.0 : -1.0);
+  float even = max(dot(normalize(n + vec3((c.rg - 0.5) * 0.30, 0.0)), L), 0.0) / L.z;
   n = normalize(n + vec3(tilt, 0.0));
-  float lit = max(dot(n, L), 0.0) / L.z;
+  float lit = max(dot(n, L), 0.0) / L.z, fold = lit - even;
+  // folds are drawn with light: their dark side stays pale, so handled paper looks soft and never dirty
+  lit = even + (fold < 0.0 ? -0.34 * (1.0 - exp(fold * 2.2)) : 0.62 * fold);
   float shade = 0.60 + 0.42 * min(lit, 1.5);
   vec3 col = face ? front.rgb : texture2D(uBack, vec2(1.0 - vUv.x, vUv.y)).rgb;
   // a fold catches light on its ridge; the ink stays where it is
-  col = mix(col, vec3(0.99, 0.97, 0.93), line * 0.20 * flat1);
-  col *= shade * (1.0 - 0.26 * grip);
+  col = mix(col, vec3(0.99, 0.97, 0.93), line * 0.10 * flat1);
+  col *= shade * (1.0 - 0.05 * grip);
   // sheen of a glossy print, broken by its own dents
   vec3 V = normalize(uEye - vP), Hv = normalize(L * vec3(1.0, 1.0, 0.9) + V);
   float s = max(dot(n, Hv), 0.0);
@@ -127,12 +130,12 @@ varying vec2 vQ;
 varying float vZ;
 float side(float d, float s) { return smoothstep(-s, s, d); }
 void main() {
-  float s = 0.05 + 0.36 * vZ;
+  float s = 0.07 + 0.46 * vZ;
   vec2 h = vec2(0.99, 1.24), p = vec2(vQ.x, vQ.y * 1.25);
   float a = side(h.x - p.x, s) * side(p.x + h.x, s) * side(h.y - p.y, s) * side(p.y + h.y, s);
-  float wide = s * 2.6;
+  float wide = s * 2.4;
   float b = side(h.x - p.x, wide) * side(p.x + h.x, wide) * side(h.y - p.y, wide) * side(p.y + h.y, wide);
-  gl_FragColor = vec4(0.235, 0.150, 0.082, (a * 0.66 + b * 0.26) * uOpacity);
+  gl_FragColor = vec4(0.235, 0.150, 0.082, (a * 0.34 + b * 0.20) * uOpacity);
 }`;
 
 export const flatVert = /* glsl */ `
@@ -188,7 +191,7 @@ varying float vS;
 void main() { vUv = uv; vS = side; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 export const ropeShadowFrag = /* glsl */ `
 varying float vS;
-void main() { float a = 1.0 - smoothstep(0.0, 1.0, abs(vS)); gl_FragColor = vec4(0.235, 0.150, 0.082, a * 0.52); }`;
+void main() { float a = 1.0 - smoothstep(0.0, 1.0, abs(vS)); gl_FragColor = vec4(0.235, 0.150, 0.082, a * 0.40); }`;
 
 
 /* Masking tape. Everything to the right of the peeling line is rolled round a small cylinder. */

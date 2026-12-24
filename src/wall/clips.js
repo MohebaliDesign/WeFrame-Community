@@ -5,6 +5,29 @@ import { jitter } from './layout.js';
 
 /* The things that hold a print up, and what happens to them when it is taken away. */
 
+/* Whatever was in the drawer: clothes pegs, safety pins, paper clips, binder clips. `at` is the picture, `two` = may come in pairs. */
+export const HOLDERS = {
+  peg: { of: [0, 1, 2, 3, 4, 5], share: [0, 0.26, 0.48, 0.60, 0.80, 1], two: 0.4 },
+  pin: { of: [1, 5, 6, 7], two: 0.45 },
+  wire: { of: [2, 8, 9, 10], two: 0.3 },
+  jaw: { of: [0, 3, 4], two: 0 },
+};
+const MIX = ['peg', 'pin', 'peg', 'wire', 'peg', 'jaw', 'pin', 'peg', 'wire'];
+/** What holds print number `i` the n-th time it is hung up. Neighbours differ, and so does every next time. */
+export function holder(i, seed, n) {
+  let kind = MIX[(i * 2 + Math.floor(i / MIX.length)) % MIX.length], had;
+  for (let k = 1; k <= n; k++) {
+    had = kind;
+    const rest = Object.keys(HOLDERS).filter(x => x !== had);
+    kind = rest[Math.floor(jitter(seed + k * 3, 21.7) * rest.length)];
+  }
+  const { of, share, two } = HOLDERS[kind], r = jitter(seed + n * 5, 12.4), pair = jitter(seed + n * 7, 2.3) < two;
+  // plain wood more often than painted wood
+  const pick = q => of[share ? Math.max(0, share.findIndex(v => q < v) - 1) : Math.floor(q * of.length)];
+  const first = pick(r);
+  return { kind, set: pair ? [first, jitter(seed + n, 5.1) < 0.6 ? pick((r + 0.37) % 1) : first] : [first] };
+}
+
 const strip = new THREE.PlaneGeometry(1.08, 0.27, 28, 1);
 export const PEEL = { stuck: 0, loose: 0.62 };
 
@@ -50,11 +73,24 @@ export class Falling {
 
 /** Opens in the air, comes down over string and paper, and bites. */
 export function clipOn(wall, pin, delay, bite) {
-  const { g, peg } = pin, T = wall.reduced ? 0.001 : 1, side = pin.side || 1;
+  const { g, peg, kind } = pin, T = wall.reduced ? 0.001 : 1, side = pin.side || 1;
   gsap.killTweensOf([g.position, g.rotation, peg.scale]);
   g.visible = false;
   const tl = gsap.timeline({ delay: delay * T, onUpdate: () => wall.wake(0.4) });
-  tl.set(g, { visible: true })
+  tl.set(g, { visible: true });
+  if (kind === 'wire') {
+    // a paper clip has nothing to open: it is pushed on, with a little wriggle
+    return tl.fromTo(g.position, { y: 0.95, z: 0.4 }, { y: 0.34, z: 0, duration: 0.24 * T, ease: 'power2.out' }, 0)
+      .fromTo(g.rotation, { z: pin.lean + side * 0.3 }, { keyframes: [{ z: pin.lean - 0.07 }, { z: pin.lean + 0.06 }, { z: pin.lean }], duration: 0.42 * T }, 0)
+      .to(g.position, { y: 0, duration: 0.2 * T, ease: 'power2.inOut', onComplete: bite }, 0.26 * T);
+  }
+  if (kind === 'pin') {
+    // a safety pin goes in at a slant, swings upright and snaps shut
+    return tl.fromTo(g.position, { y: 0.7, z: 0.8 }, { y: 0, z: 0, duration: 0.28 * T, ease: 'power2.out' }, 0)
+      .fromTo(g.rotation, { z: pin.lean + side * 1.15 }, { z: pin.lean + side * 0.85, duration: 0.28 * T }, 0)
+      .to(g.rotation, { z: pin.lean, duration: 0.2 * T, ease: 'back.out(1.8)', onStart: bite }, 0.32 * T);
+  }
+  tl
     .fromTo(g.position, { y: 1.15, z: 0.95 }, { y: 0.1, z: 0.12, duration: 0.26 * T, ease: 'power2.out' }, 0)
     .fromTo(g.rotation, { z: pin.lean + side * 0.42 }, { z: pin.lean, duration: 0.26 * T, ease: 'power2.out' }, 0)
     .fromTo(peg.scale, { x: 1.32, y: 0.96 }, { x: 1.38, y: 0.95, duration: 0.26 * T }, 0)

@@ -30,15 +30,19 @@ export async function show(L, { focus } = {}) {
   (focus || L.close).focus({ preventScroll: true });
 }
 
-export async function hide(L = open) {
-  if (!L || L.closing || open !== L) return;
-  L.closing = true;
-  // a layer can refuse to close (return false), or finish something first
-  if ((await L.onclose?.()) === false) { L.closing = false; return; }
+export function hide(L = open) {
+  if (!L || open !== L) return Promise.resolve();
+  // asked again while something is still on its way back to its place: it only goes faster
+  if (L.closing) { L.hurry?.(); return L.closing; }
+  return (L.closing = away(L).finally(() => { L.closing = null; }));
+}
+async function away(L) {
+  // a layer can refuse to close (false), or finish something first; 'faded' means that its dark is gone already
+  const last = await L.onclose?.();
+  if (last === false) return;
   L.el.classList.remove('on');
-  await wait(280);
+  if (last !== 'faded') await wait(280);
   L.el.hidden = true;
-  L.closing = false;
   open = null;
   $('#app').inert = false;
   document.documentElement.classList.remove('lock');

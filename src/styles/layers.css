@@ -24,6 +24,7 @@
 .write h3 { font-size: clamp(13px, 2.7cqw, 15px); font-weight: 650; color: var(--brick); line-height: 1.7; }
 .write section > p, .flow p { font-size: clamp(15px, 3.05cqw, 17px); line-height: 1.85; overflow-wrap: anywhere; }
 .flow p + p { margin-top: .5em; }
+.both p { font-weight: 650; }
 .opener { padding-block: .2em .5em; border-bottom: 1px solid rgba(90, 58, 28, .28); }
 .write .opener > p { margin-top: .4em; font: 400 clamp(20px, 5cqw, 29px)/1.95 var(--hand); text-wrap: pretty; }
 .work a { display: inline-block; font-weight: 650; padding: 8px 0; text-underline-offset: 7px; text-decoration-thickness: 1px; }
@@ -52,46 +53,52 @@
 }
 
 /* ---- What WeFrame is ---- */
-.letter { position: relative; width: min(100%, 680px); padding: clamp(24px, 6vw, 56px); border: 0 solid transparent; background: #fbf8ef; border-image: url(../../public/tex/letter.webp) 130 fill / 74px / 0 stretch; box-shadow: 0 1px 2px rgba(20, 8, 0, .5), 0 18px 44px rgba(20, 8, 0, .45); visibility: hidden; }
+.letter { position: relative; width: min(100%, 740px); padding: clamp(24px, 6vw, 68px); border: 0 solid transparent; background: #fbf8ef; border-image: url(../../public/tex/letter.webp) 130 fill / 74px / 0 stretch; box-shadow: 0 1px 2px rgba(20, 8, 0, .5), 0 18px 44px rgba(20, 8, 0, .45); visibility: hidden; }
 .read .letter, .fold .letter { visibility: visible; }
 #about .stage { place-items: start center; padding-top: 34px; }
 #about .letter { transform: rotate(-.3deg); }
 /* the two creases it keeps from being folded behind the picture */
 .letter::before, .letter::after { content: ""; position: absolute; inset-inline: 0; height: 26px; margin-top: -13px; top: var(--fold, -99px); pointer-events: none; background: linear-gradient(transparent, rgba(96, 66, 34, .10) 42%, rgba(70, 44, 18, .26) 50%, rgba(255, 255, 255, .85) 54%, transparent 78%); }
 .letter::after { top: calc(var(--fold, -99px) * 2); }
-.letter > * + * { margin-top: 38px; }
-.letter header { position: relative; display: grid; gap: 10px; }
-.sign { position: relative; width: 82%; margin: 6px auto 12px; padding: 9px 9px 11px; background: #fffdf6; box-shadow: 0 1px 2px rgba(60, 35, 10, .4), 0 7px 16px rgba(60, 35, 10, .22); transform: rotate(-1.4deg); }
+.letter header { position: relative; display: grid; gap: 14px; }
+.sign { position: relative; width: 82%; margin: 6px auto 16px; padding: 9px 9px 11px; background: #fffdf6; box-shadow: 0 1px 2px rgba(60, 35, 10, .4), 0 7px 16px rgba(60, 35, 10, .22); transform: rotate(-1.4deg); }
 .sign canvas { display: block; width: 100%; height: auto; }
 .strip { position: absolute; z-index: 1; top: -19px; left: 50%; width: 124px; height: 34px; margin-left: -62px; background: url(../../public/tex/tape-0.webp) 50% 50% / 100% 100%; transform: rotate(1.6deg); }
-.letter h2 { font: 400 clamp(38px, 8.5vw, 54px)/1.5 var(--hand); }
-.lead { font: 400 clamp(21px, 4.6vw, 26px)/1.85 var(--hand); color: var(--brick); text-wrap: pretty; }
-.letter h3 { font: 400 clamp(23px, 5vw, 28px)/1.7 var(--hand); margin-bottom: 4px; }
-.letter p { font-size: 17px; line-height: 1.95; text-wrap: pretty; } .letter p + p { margin-top: .6em; }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2.4vw, 18px); }
+/* four sizes: the title, a section, something inside a section, and the text itself */
+.letter h2 { font: 400 clamp(40px, 9vw, 58px)/1.45 var(--hand); }
+.lead { font-size: clamp(18px, 4.4vw, 20px) !important; font-weight: 600; color: var(--brick); }
+.letter h3 { font: 400 clamp(26px, 6vw, 32px)/1.6 var(--hand); }
+.letter h4 { margin: 0; font: 400 21px/1.7 var(--hand); }
+.letter p { font-size: 17px; line-height: 2; text-wrap: pretty; } .letter p + p { margin-top: .75em; }
+/* a new subject: air, a double rule across the page, its title and the sticker stuck over the rule */
+.letter section { margin-top: 68px; padding-top: 26px; border-top: 4px double rgba(138, 59, 34, .42); }
+.head { position: relative; display: flex; align-items: center; min-height: 52px; margin-bottom: 14px; } .head h3 { padding-left: 116px; }
+.head .cut { left: 4px; top: -58px; width: 92px; height: 92px; object-fit: contain; transform: rotate(var(--r, -5deg)); }
+.on-hello { --r: 5deg; } .on-tea { --r: -4deg; } .on-book { --r: 4deg; } .on-flower { --r: 8deg; } .on-pencil { --r: -7deg; } .on-tape { --r: -5deg; } .on-ticket { --r: 6deg; } .head .on-tape { width: 116px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2.4vw, 18px); margin-top: 34px; }
 .facts li { position: relative; padding: 30px 8px 14px; text-align: center; background: #c9a878 url(../../public/tex/kraft.webp) 30% 20% / 340px; clip-path: polygon(17% 0, 83% 0, 100% 22px, 100% 100%, 0 100%, 0 22px); }
 .facts li:nth-child(2) { background-position: 70% 80%; transform: translateY(6px) rotate(1.3deg); } .facts li:nth-child(1) { transform: rotate(-1.6deg); } .facts li:nth-child(3) { transform: rotate(-.6deg); }
 .facts li::before { content: ""; position: absolute; top: 9px; left: 50%; width: 13px; height: 13px; margin-left: -7px; border-radius: 50%; background: #fbf8ef; box-shadow: 0 0 0 3px #b8893f, 0 0 0 4px rgba(60, 35, 10, .5), inset 0 2px 2px rgba(40, 20, 5, .5); }
-.facts b { display: block; font: 400 clamp(23px, 5.6vw, 31px)/1.5 var(--hand); } .facts span { display: block; font-size: clamp(13px, 2.9vw, 15px); line-height: 1.55; font-weight: 550; }
-.does { display: grid; gap: 18px; counter-reset: n; margin-top: 10px; }
-.does li { counter-increment: n; display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; }
+.facts b { display: block; font: 400 clamp(22px, 5.4vw, 30px)/1.5 var(--hand); } .facts span { display: block; font-size: clamp(13px, 2.9vw, 15px); line-height: 1.55; font-weight: 550; }
+.letter blockquote { margin: 6px 0 22px; } .letter blockquote p { font: 400 clamp(21px, 5vw, 26px)/1.85 var(--hand); color: var(--brick); text-wrap: balance; }
+.does { display: grid; gap: 24px; counter-reset: n; }
+.does li { counter-increment: n; display: grid; grid-template-columns: 44px 1fr; column-gap: 18px; }
 .does li::before { content: counter(n, persian); grid-row: span 2; font: 400 27px/40px var(--hand); text-align: center; width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--brick); outline: 1px solid var(--brick); outline-offset: -5px; color: var(--brick); transform: rotate(-7deg); }
-.does h4 { margin: 0; font: 400 21px/1.8 var(--hand); }
-.vows { position: relative; } .vows dl { margin: 12px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-.vows dl div { padding: 12px 0 11px; border-top: 1px solid rgba(90, 58, 28, .32); } .vows dt { font: 400 21px/1.7 var(--hand); } .vows dd { margin: 0; font-size: 16px; line-height: 1.8; }
-.topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .topics li { padding: 4px 12px 3px; font-size: 15px; font-weight: 550; background: #fffdf6; border: 1px dashed rgba(138, 59, 34, .6); border-radius: 2px; } .topics li:nth-child(3n + 1) { transform: rotate(-.8deg); } .topics li:nth-child(4n) { transform: rotate(.9deg); }
-.meets { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; margin-top: 10px; } .meets > div { padding-top: 10px; border-top: 1px solid rgba(90, 58, 28, .32); } .meets h4 { margin: 0; font: 400 21px/1.7 var(--hand); } .meets small { font-size: 15px; font-weight: 600; color: var(--brick); }
-@media (max-width: 560px) { .meets { grid-template-columns: 1fr; } }
-.done-list { margin-top: 6px; } .done-list li { padding: 5px 34px 5px 0; position: relative; font-size: 17px; }
+.vows { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 40px; } .vows dt { font: 400 21px/1.7 var(--hand); } .vows dd { margin: 0; font-size: 16px; line-height: 1.85; }
+.topics { margin-top: 24px; } .topics ul { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 6px; } .topics li { padding: 4px 13px 3px; font-size: 15px; font-weight: 550; background: #fffdf6; border: 1px dashed rgba(138, 59, 34, .6); border-radius: 2px; }
+.meets { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; } .meets > div { position: relative; padding: 24px 22px 20px; background: #fffdf6 url(../../public/tex/paper.webp) 50% 50% / 420px; box-shadow: 0 1px 2px rgba(60, 35, 10, .34), 0 6px 14px rgba(60, 35, 10, .16); transform: rotate(-.7deg); } .meets > div:nth-child(2) { transform: rotate(.8deg); }
+.meets small { display: block; font-size: 15px; font-weight: 600; color: var(--brick); } .meets .cut { width: 72px; height: 72px; object-fit: contain; left: 10px; top: -30px; transform: rotate(8deg); } .meets > div:nth-child(2) .cut { width: 84px; height: 84px; transform: rotate(-6deg); }
+.done-list { margin-top: 14px; } .done-list li { padding: 6px 34px 6px 0; position: relative; font-size: 16px; line-height: 1.7; }
 .done-list li::before { content: ""; position: absolute; right: 2px; top: 11px; width: 17px; height: 17px; border: 1.6px solid var(--ink-2); border-radius: 2px; transform: rotate(-3deg); }
 .done-list li::after { content: ""; position: absolute; right: 5px; top: 6px; width: 19px; height: 10px; border: solid var(--brick); border-width: 0 0 2.6px 2.6px; border-radius: 0 0 0 2px; transform: rotate(-49deg) skewX(-8deg); }
-.far { position: relative; padding-left: 150px; }
-.note { position: relative; margin: 46px 0 0; margin-inline: 4%; padding: 34px clamp(20px, 5vw, 38px) 24px; background: linear-gradient(rgba(249, 222, 96, .90), rgba(249, 222, 96, .78)), url(../../public/tex/paper.webp) 0 0 / 420px; box-shadow: 0 1px 2px rgba(60, 35, 10, .35), 0 10px 20px rgba(60, 35, 10, .20); transform: rotate(1.1deg); }
-.note footer { margin-top: 10px; font: 400 20px/1.6 var(--hand); }
-.latin { font: 400 clamp(27px, 6.4vw, 40px)/1.2 var(--hand) !important; text-align: center; padding-bottom: 10px; }
+.letter a.btn { display: inline-block; margin-top: 22px; text-decoration: none; }
+.latin { margin-top: 64px; font: 400 clamp(27px, 6.4vw, 40px)/1.2 var(--hand) !important; text-align: center; padding-bottom: 10px; }
 .cut { position: absolute; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(50, 28, 10, .35)); }
-.c1 { width: 88px; left: 2px; top: -34px; transform: rotate(9deg); } .c2 { width: 122px; left: 4px; top: 26px; transform: rotate(-6deg); } .c3 { width: 76px; left: 6px; bottom: 62px; transform: rotate(7deg); }
-@media (max-width: 560px) { .vows dl { grid-template-columns: 1fr; } .far { padding-left: 0; } .c2 { width: 84px; top: -26px; } .c1 { width: 66px; } .c3 { width: 54px; bottom: 98px; } }
+.name { position: relative; padding-left: 100px; } .c3 { width: 84px; left: 2px; top: -8px; transform: rotate(7deg); }
+@media (max-width: 560px) {
+  .vows, .meets { grid-template-columns: 1fr; } .meets { gap: 44px; } .c3 { width: 58px; top: -6px; } .name { padding-left: 68px; }
+  .letter section { margin-top: 56px; padding-top: 22px; } .head h3 { padding-left: 84px; } .head .cut { width: 74px; height: 74px; top: -46px; } .head .on-tape { width: 88px; } .letter a.btn { display: block; text-align: center; padding-inline: 18px; }
+}
 
 /* The frame on its way from the wall to the letter. */
 .rig { position: fixed; inset: 0; overflow: hidden; perspective: 1700px; z-index: 4; cursor: pointer; }
@@ -102,6 +109,7 @@
 .rig .packed { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; background: #f4efe2 url(../../public/tex/paper.webp) 50% 50% / 560px; box-shadow: 0 2px 9px rgba(30, 14, 3, .5); } .rig .packed span { font: 400 30px/1.7 var(--hand); color: var(--brick); }
 .rig .board { display: grid; place-items: center; background: #b8935f url(../../public/tex/kraft.webp) 40% 40% / 520px; box-shadow: 0 0 0 1px rgba(60, 35, 10, .6), 0 3px 7px rgba(20, 8, 0, .5); }
 .rig .board span { padding: 6px 26px 4px; background: #fffdf4; box-shadow: 0 1px 3px rgba(60, 35, 10, .5); font: 400 clamp(15px, 2.4vmin, 23px)/1.8 var(--hand); transform: rotate(-1.4deg); border: 1px solid rgba(138, 59, 34, .5); outline: 1px solid #fffdf4; }
+.rig .cord { inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rig .turn { width: 11%; margin: -2.1% 0 0 -2%; transform-origin: 18% 50%; filter: drop-shadow(0 3px 3px rgba(20, 8, 0, .5)); }
 .fold { position: absolute; transform-style: preserve-3d; will-change: transform; }
 .part { position: absolute; inset-inline: 0; transform-style: preserve-3d; }
@@ -110,35 +118,68 @@
 .part .blank { transform: rotateX(180deg); background: #f4efe2 url(../../public/tex/paper.webp) 50% 50% / 560px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(110, 76, 40, .18); } .part .blank span { font: 400 30px/1.7 var(--hand); color: var(--brick); }
 .shade { position: absolute; inset: 0; background: rgba(46, 24, 8, .55); opacity: 0; }
 
-/* ---- Everyone: a drawer of index cards ---- */
-#people .stage { place-items: start center; grid-template-columns: minmax(0, 1fr); padding-top: 58px; }
-.cards { position: relative; width: min(100%, 940px); opacity: 0; transform: translateY(26px); transition: opacity .3s, transform .5s var(--out); }
+/* ---- Everyone: an old phone book, lying open ---- */
+#people .stage { place-items: start center; grid-template-columns: minmax(0, 1fr); padding: 18px 20px 24px; }
+.cards { position: relative; width: min(100%, 1080px); opacity: 0; transform: translateY(26px); transition: opacity .3s, transform .5s var(--out); }
 .on .cards { opacity: 1; transform: none; }
-.cards > header { display: grid; grid-template-columns: 1fr minmax(240px, 380px); gap: 10px 28px; align-items: center; margin-bottom: 18px; }
-.cards h2 { font: 400 clamp(32px, 6vw, 46px)/1.5 var(--hand); color: #fbf4e3; } .cards h2 small { font: 500 16px/1.6 var(--body); color: #e2d3b6; margin-inline-start: 12px; white-space: nowrap; }
-/* the brass holder on the front of the drawer */
-.holder { position: relative; padding: 7px 30px; border-radius: 4px; background: linear-gradient(#d8b878, #9c7436 48%, #b98f4b); box-shadow: 0 1px 0 rgba(255, 244, 214, .7) inset, 0 -1px 0 rgba(60, 32, 6, .6) inset, 0 5px 12px rgba(12, 5, 0, .5); }
+.top { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-bottom: 22px; padding-inline-end: 64px; }
+.top h2 { font: 400 clamp(32px, 6vw, 46px)/1.5 var(--hand); color: #fbf4e3; margin-inline-end: auto; } .top h2 small { font: 500 16px/1.6 var(--body); color: #e2d3b6; margin-inline-start: 14px; white-space: nowrap; }
+/* the brass holder of a label */
+.holder { position: relative; flex: 0 1 350px; padding: 7px 30px; border-radius: 4px; background: linear-gradient(#d8b878, #9c7436 48%, #b98f4b); box-shadow: 0 1px 0 rgba(255, 244, 214, .7) inset, 0 -1px 0 rgba(60, 32, 6, .6) inset, 0 5px 12px rgba(12, 5, 0, .5); }
 .holder::before, .holder::after { content: ""; position: absolute; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-radius: 50%; background: linear-gradient(52deg, transparent 42%, rgba(50, 26, 4, .8) 42% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #f4dfa8, #8a6428); box-shadow: 0 1px 1px rgba(40, 20, 2, .6); } .holder::before { right: 9px; } .holder::after { left: 9px; }
-.holder input { min-height: 44px !important; border: 0 !important; border-radius: 1px !important; background: #fffbf0 url(../../public/tex/paper.webp) 20% 40% / 400px !important; box-shadow: 0 2px 4px rgba(40, 20, 2, .55) inset !important; }
-.dividers { display: flex; align-items: flex-end; gap: 0; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 1; margin-bottom: -1px; } .dividers::-webkit-scrollbar { display: none; }
-.dividers button { flex: none; border: 0; min-height: 44px; padding: 8px 24px 6px; margin-inline-end: -7px; font-size: 15px; font-weight: 600; color: #3a2817; background: linear-gradient(#c8a873, #b4925c); clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 100%, 0 100%); transition: padding .18s var(--out); }
-.dividers button:nth-child(3n + 2) { background: linear-gradient(#cfb48a, #bd9f70); } .dividers button:nth-child(3n) { background: linear-gradient(#bd9a63, #a98650); }
-.dividers button[aria-pressed="true"] { background: #f1e6cd; color: var(--ink); padding-block: 13px 9px; font: 400 19px/1.6 var(--hand); }
-.dividers button:focus-visible { outline-offset: -5px; }
-.drawer { position: relative; padding: clamp(14px, 2.6vw, 26px); background: linear-gradient(rgba(255, 251, 240, .82), rgba(247, 238, 218, .74)), #e9d9b6 url(../../public/tex/kraft.webp) 0 0 / 520px; border-radius: 3px; box-shadow: 0 2px 3px rgba(20, 8, 0, .5), 0 22px 46px rgba(20, 8, 0, .5); }
-.order { display: flex; gap: 6px 18px; align-items: center; margin-bottom: 14px; font-size: 15px; color: var(--ink-2); flex-wrap: wrap; } .order button { background: none; border: 0; min-height: 40px; padding: 4px 2px; border-bottom: 2px solid transparent; } .order [aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--brick); }
-.cards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 16px 14px; }
-.cards li button { position: relative; width: 100%; height: 100%; min-height: 132px; display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: start; text-align: start; border: 0; padding: 14px 14px 16px 12px; background: linear-gradient(transparent 49px, rgba(176, 52, 36, .5) 49px 50.5px, transparent 50.5px), repeating-linear-gradient(transparent 0 25px, rgba(70, 104, 138, .20) 25px 26px) 0 51px no-repeat, #fffcf3 url(../../public/tex/paper.webp) 50% 50% / 460px; box-shadow: 0 1px 1px rgba(60, 35, 10, .4), 0 4px 9px rgba(60, 35, 10, .2); transition: transform .2s var(--out), box-shadow .2s; }
-.cards li:nth-child(5n + 2) button { transform: rotate(.5deg); } .cards li:nth-child(5n + 4) button { transform: rotate(-.6deg); }
-@media (hover: hover) { .cards li button:hover { transform: translateY(-7px) rotate(-.7deg); box-shadow: 0 1px 1px rgba(60, 35, 10, .35), 0 14px 22px rgba(60, 35, 10, .3); } }
-.cards li button:active { transform: translateY(-2px); }
-.cards li i { position: relative; z-index: 1; display: block; padding: 4px 4px 10px; background: #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .5); transform: rotate(-2.5deg); } .cards li:nth-child(2n) i { transform: rotate(1.8deg); }
-.cards li i::before { content: ""; position: absolute; top: -44px; left: 80%; width: 30px; height: 86px; margin-left: -15px; background: url(../../public/tex/clip-2.webp) 50% 50% / contain no-repeat; pointer-events: none; }
-.cards li canvas { display: block; width: 100%; height: auto; }
-.cards li b { display: block; font: 400 21px/36px var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cards li small, .cards li em { display: block; font-size: 14.5px; line-height: 26px; } .cards li small { padding-top: 1px; } .cards li em { font-style: normal; color: var(--brick); font-weight: 550; }
-.none { padding: 26px 0 20px; text-align: center; font: 400 22px/1.8 var(--hand); } .none:empty { display: none; }
-.cards .cut { width: 74px; left: -22px; bottom: -20px; transform: rotate(-11deg); }
-@media (max-width: 640px) { .cards > header { grid-template-columns: 1fr; } .cards .cut { display: none; } .dividers { padding-inline: 4px; } .cards ul { gap: 14px; } #people .stage { padding-inline: 12px; } .order { gap: 4px 14px; justify-content: space-between; font-size: 14px; } }
+.holder input { width: 100%; min-height: 44px !important; border: 0 !important; border-radius: 1px !important; background: #fffbf0 url(../../public/tex/paper.webp) 20% 40% / 400px !important; box-shadow: 0 2px 4px rgba(40, 20, 2, .55) inset !important; }
+
+/* Index tabs: each one is glued to its own page, so they stand at slightly different depths behind the open one. */
+.index { position: relative; display: flex; align-items: flex-end; padding-inline: 26px; margin: -52px 0 -16px; }
+.index button { position: relative; flex: 1 1 auto; min-width: 0; max-width: 190px; height: 66px; padding: 7px 6px 21px; margin-inline-end: -5px; border: 0; border-radius: 11px 11px 0 0; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14.5px; font-weight: 650; line-height: 1.5; color: #35281a; background: linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 30%, rgba(50, 28, 6, .22) 72%), var(--c) url(../../public/tex/paper.webp) 50% 50% / 340px; background-blend-mode: normal, multiply; box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, -1px 0 3px rgba(20, 8, 0, .38), 1px -1px 2px rgba(20, 8, 0, .22); transform: translateY(var(--d, 0)); transition: transform .2s var(--out); }
+.index button:nth-child(5n + 1) { --c: #f0e3c4; } .index button:nth-child(5n + 2) { --c: #e9c866; --d: 3px; } .index button:nth-child(5n + 3) { --c: #b9c7a6; --d: 1px; } .index button:nth-child(5n + 4) { --c: #e0a58c; --d: 4px; } .index button:nth-child(5n) { --c: #a9c3c4; --d: 2px; }
+.index img { flex: none; width: 30px; height: 30px; object-fit: contain; } .index span { white-space: nowrap; }
+@media (hover: hover) { .index button:not([aria-pressed="true"]):hover { transform: translateY(-4px); } }
+.index button[aria-pressed="true"] { z-index: 3; --c: #fffaec; transform: translateY(-7px); height: 71px; padding-bottom: 24px; background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 40%), var(--c) url(../../public/tex/paper.webp) 50% 50% / 340px; box-shadow: 0 1px 0 #fff inset, -2px -1px 4px rgba(20, 8, 0, .3), 2px -1px 4px rgba(20, 8, 0, .22); clip-path: inset(-8px -8px 3px); }
+.index button:focus-visible { outline-offset: -5px; z-index: 4; }
+
+/* leather boards, the edges of all the other pages, then the two that are open */
+.cover { position: relative; padding: 13px 15px 16px; border-radius: 9px; background: linear-gradient(rgba(30, 8, 0, .08), rgba(30, 8, 0, .36)), #6d2f20 url(../../public/tex/leather.webp) 50% 50% / 560px; box-shadow: 0 1px 0 rgba(255, 210, 170, .3) inset, 0 0 0 1px rgba(30, 10, 2, .6), 0 3px 5px rgba(10, 4, 0, .5), 0 26px 50px rgba(10, 4, 0, .5); }
+.book { padding-top: 40px; } .cover::before { content: ""; position: absolute; inset: 9px 8px 9px; border-radius: 3px; background: repeating-linear-gradient(90deg, #efe3c8 0 1.5px, #b9a47e 1.5px 2.5px); box-shadow: 0 2px 4px rgba(10, 4, 0, .6); }
+.pages { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; perspective: 2400px; }
+.leaf { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 24px 30px 12px; background: #fffaec url(../../public/tex/paper.webp) 50% 50% / 620px; }
+.leaf.r { background-image: linear-gradient(90deg, rgba(70, 40, 12, .34), rgba(70, 40, 12, .10) 4%, rgba(255, 255, 255, .25) 11%, transparent 26%), url(../../public/tex/paper.webp); background-size: auto, 620px; border-radius: 0 3px 3px 0; }
+.leaf.l { background-image: linear-gradient(270deg, rgba(70, 40, 12, .28), rgba(70, 40, 12, .08) 4%, rgba(255, 255, 255, .25) 11%, transparent 26%), url(../../public/tex/paper.webp); background-size: auto, 620px; border-radius: 3px 0 0 3px; }
+.leaf > header, .leaf > .order { height: 84px; margin: 0 0 6px; border-bottom: 2px solid rgba(138, 59, 34, .62); }
+.leaf > header { display: flex; align-items: center; gap: 16px; } .leaf > header img { width: 70px; height: 70px; object-fit: contain; transform: rotate(-5deg); } .leaf h3 { font: 400 27px/1.5 var(--hand); } .leaf > header p { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.order { display: flex; gap: 4px 20px; align-items: flex-end; justify-content: flex-end; padding-bottom: 6px; font-size: 15px; color: var(--ink-2); } .order.off button { visibility: hidden; } .order button { background: none; border: 0; min-height: 44px; padding: 4px 2px; border-bottom: 2px solid transparent; } .order [aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--brick); }
+.leaf li { height: 106px; border-bottom: 1px solid rgba(70, 104, 138, .34); }
+.leaf li button { width: 100%; height: 100%; display: grid; grid-template-columns: 78px 1fr; gap: 18px; align-items: center; text-align: start; border: 0; padding: 6px 4px; background: none; border-radius: 3px; transition: background .15s; }
+.leaf li i { position: relative; display: block; padding: 4px 4px 9px; background: #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .42); transform: rotate(-2.2deg); transition: transform .2s var(--out); } .leaf li:nth-child(2n) i { transform: rotate(1.7deg); }
+.leaf li canvas { display: block; width: 100%; height: auto; }
+.leaf li b { display: block; font: 400 21px/1.65 var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li small, .leaf li em { display: block; font-size: 14.5px; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .leaf li em { font-style: normal; color: var(--brick); font-weight: 550; }
+@media (hover: hover) { .leaf li button:hover { background: rgba(249, 222, 96, .26); } .leaf li button:hover i { transform: rotate(0) scale(1.05); } }
+.leaf li button:active { background: rgba(249, 222, 96, .42); }
+.leaf footer { margin-top: auto; min-height: 50px; display: flex; align-items: center; justify-content: space-between; padding-top: 6px; } .folio { color: var(--ink-2); font-size: 14px; } .leaf.r footer { flex-direction: row; } .leaf.r .folio, .leaf.l .corner { margin-inline-start: auto; }
+.leaf.r .folio { order: 0; } .corner { border: 0; background: none; min-height: 44px; padding: 6px 2px; font-weight: 650; color: var(--brick); text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+.none { padding: 40px 0 20px; text-wrap: balance; text-align: center; font: 400 22px/1.8 var(--hand); } .none:empty { display: none; }
+
+/* a page on its way over */
+.over, .stay, .dark { position: absolute; top: 0; height: 100%; width: 50%; } .over { z-index: 3; transform-style: preserve-3d; }
+.over.fwd, .stay.l, .dark.fwd { left: 0; } .over.bwd, .stay.r, .dark.bwd { right: 0; } .over.fwd { transform-origin: 100% 50%; } .over.bwd { transform-origin: 0 50%; }
+.stay { z-index: 1; } .dark { z-index: 2; background: linear-gradient(90deg, rgba(50, 28, 8, .1), rgba(50, 28, 8, .5)); pointer-events: none; }
+.side { position: absolute; inset: 0; backface-visibility: hidden; } .side.b { transform: rotateY(180deg); } .side > .leaf { height: 100%; }
+.over.one { width: 100%; right: 0; overflow: hidden; transform-origin: 100% 50%; }
+
+/* the slip that falls out of the book */
+.slip { position: absolute; z-index: 5; top: 74px; inset-inline: 0; margin-inline: auto; width: min(400px, calc(100% - 24px)); padding: 24px 28px 16px; text-align: center; background: linear-gradient(rgba(255, 255, 255, .2), transparent), #fbe9a4 url(../../public/tex/paper.webp) 40% 30% / 520px; background-blend-mode: normal, multiply; box-shadow: 0 1px 2px rgba(50, 28, 8, .5), 0 18px 40px rgba(50, 28, 8, .42); }
+.slip .lab { font-weight: 600; color: #5d4526; } .slip i { display: block; width: 128px; margin: 12px auto 8px; padding: 6px 6px 14px; background: #fffef9; box-shadow: 0 1px 3px rgba(50, 28, 8, .5); transform: rotate(-2deg); } .slip canvas { display: block; width: 100%; height: auto; }
+.slip h3 { font-size: 28px; } .slip .say { margin: 4px 0 16px; line-height: 1.85; text-wrap: balance; } .slip div { display: flex; flex-wrap: wrap; gap: 2px 20px; justify-content: center; align-items: center; } .slip .btn { flex: 1 0 100%; }
+
+@media (max-width: 860px) {
+  #people .stage { padding-inline: 10px; } .top { gap: 12px; margin-bottom: 26px; padding-inline-end: 0; } .top h2 { flex: 1 0 100%; padding-inline-end: 58px; } .holder { flex: 1 1 200px; padding-inline: 26px; } .fal { padding-inline: 20px; }
+  /* two rows of tabs, the back row looking out above the front one */
+  .book { padding-top: 116px; } .book.single { padding-top: 50px; } .single .index { margin-top: -58px !important; } .index { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); padding-inline: 10px; margin: -124px 0 -18px; } .index button { flex-direction: column; gap: 0; height: 84px; padding: 5px 2px 26px; font-size: 12.5px; } .index button.front { margin-top: -18px; z-index: 1; } .index img { width: 28px; height: 28px; } .index span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .index button[aria-pressed="true"] { height: 84px; transform: translateY(-3px); padding-bottom: 26px; }
+  .cover { padding: 9px 9px 12px; } .cover::before { inset: 5px 4px 6px; } .pages { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 580px; } .over.one { top: 55px; } .leaf.l { display: contents; } .leaf.l > ul, .leaf.l > footer, .leaf.r > footer { display: none; } .leaf { padding: 16px 18px 20px; }
+  .leaf.l > .order { grid-row: 1; background: linear-gradient(90deg, rgba(70, 40, 12, .34), rgba(70, 40, 12, .10) 4%, rgba(255, 255, 255, .25) 11%, transparent 26%), #fffaec url(../../public/tex/paper.webp) 50% 100% / 620px; margin: 0; height: auto; border: 0; padding: 10px 18px 0; justify-content: space-between; font-size: 14px; } .leaf.r > header { height: 76px; } .leaf.r > header img { width: 58px; height: 58px; }
+  .leaf li button { grid-template-columns: 74px 1fr; gap: 14px; }
+}
 
 /* ---- Fields: lines on a card that ask to be written on ---- */
 input:not([type="range"]), textarea { width: 100%; min-height: 52px; padding: 11px 14px 8px; border: 1px solid rgba(96, 66, 34, .34); border-bottom: 2px solid var(--ink-2); border-radius: 2px 2px 0 0; background-color: #fffdf7; font-size: 17px; font-weight: 500; line-height: 30px; box-shadow: 0 2px 4px rgba(80, 50, 20, .10) inset; transition: background-color .15s, border-color .15s, box-shadow .15s; }

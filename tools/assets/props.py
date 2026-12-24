@@ -19,14 +19,18 @@ def twine():
     shot(P("twine"))
 
 
+# colour, darker grain, turn: birch, smoked walnut, honey pine, WeFrame yellow, dusty red, faded sage
+PEGS = [((0.80, 0.655, 0.47), (0.62, 0.46, 0.29), 24), ((0.245, 0.135, 0.075), (0.11, 0.055, 0.03), -21), ((0.66, 0.44, 0.24), (0.42, 0.25, 0.12), 17),
+        ((0.86, 0.60, 0.10), (0.80, 0.50, 0.07), -18), ((0.45, 0.135, 0.085), (0.33, 0.085, 0.05), 20), ((0.33, 0.37, 0.255), (0.235, 0.26, 0.17), -24)]
+
+
 def peg(k):
     """A real spring peg: two wedge legs, a notch for the line, and a coil with its two arms. Turned a little to one side."""
     random.seed(k)
-    reset(300, 860, 3.0, 80, exposure=0.0, sky=0.75)
-    tone = [(1.0, 0.98, 0.94), (0.86, 0.80, 0.74), (1.06, 1.0, 0.92), (1, 1, 1)][k]
-    # the fourth is painted WeFrame yellow, rubbed through to the wood here and there
-    wood = plain("w", (0.86, 0.60, 0.10), 0.55, noise=1, scale=2.6, bump=0.35, bscale=12, stretch=(0.5, 2.2, 2.2), dark=(0.80, 0.50, 0.07)) if k == 3 else plain("w", tuple(a * b for a, b in zip((0.66, 0.455, 0.265), tone)), 0.72, noise=1, scale=4.5, bump=0.45, bscale=12,
-                 stretch=(0.14, 3.2, 3.2), dark=tuple(a * b for a, b in zip((0.42, 0.255, 0.125), tone)))
+    reset(300, 860, 3.0, 64, exposure=0.0, sky=0.75)
+    col, dark, turn = PEGS[k]
+    # painted ones are rubbed smooth, bare wood shows its grain
+    wood = plain("w", col, 0.55, noise=1, scale=2.6, bump=0.35, bscale=12, stretch=(0.5, 2.2, 2.2), dark=dark) if k > 2 else plain("w", col, 0.72, noise=1, scale=4.5, bump=0.45, bscale=12, stretch=(0.14, 3.2, 3.2), dark=dark)
     steel = plain("s", (0.62, 0.59, 0.54), 0.33, 1, noise=0.45, scale=6)
     root = bpy.data.objects.new("root", None)
     link(root)
@@ -47,15 +51,15 @@ def peg(k):
     for z, s in ((0.76, 1), (-0.76, -1)):
         x = W / 2 + 0.09
         wire(spline([(-x, -0.1, 0.2 * s), (-x, 0.18, z * 0.75), (-x + 0.05, 0.24, z), (x - 0.05, 0.24, z), (x, 0.18, z * 0.75), (x, -0.1, 0.2 * s)], 60), r, steel).parent = root
-    root.rotation_euler = (math.radians(-5), math.radians([24, -21, 17, -18][k]), 0)
+    root.rotation_euler = (math.radians(-5), math.radians(turn), 0)
     root.location = (0, 0, 2)
     shot(P(f"peg-{k}"))
 
 
-def binder():
-    """Black binder clip. The line runs through its two wire loops, the jaws hold the paper."""
-    reset(300, 860, 3.0, 80, exposure=0.05, sky=0.8)
-    black, steel = plain("b", (0.022, 0.021, 0.022), 0.28, 0.0, coat=0.6), plain("s", (0.74, 0.72, 0.68), 0.22, 1)
+def binder(name="clip-0", col=(0.022, 0.021, 0.022)):
+    """Binder clip. The line runs through its two wire loops, the jaws hold the paper."""
+    reset(300, 860, 3.0, 64, exposure=0.05, sky=0.8)
+    black, steel = plain("b", col, 0.28, 0.0, coat=0.6), plain("s", (0.74, 0.72, 0.68), 0.22, 1)
     root = bpy.data.objects.new("root", None)
     link(root)
     w = 1.12
@@ -75,13 +79,14 @@ def binder():
         wire(spline([(-0.62 * k, -1.2, z - 0.05), (-0.60 * k, -0.7, z + 0.13), (-0.44 * k, 0.5, z + 0.1), (-0.50 * k, 1.35 * up, z), (-0.36 * k, 1.78 * up, z), (0, 1.9 * up, z), (0.36 * k, 1.78 * up, z), (0.50 * k, 1.35 * up, z), (0.44 * k, 0.5, z + 0.1), (0.60 * k, -0.7, z + 0.13), (0.62 * k, -1.2, z - 0.05)], 120), 0.052, steel).parent = root
     root.rotation_euler = (math.radians(-6), math.radians(14), 0)
     root.location = (0, -0.75, 2)
-    shot(P("clip-0"))
+    shot(P(name))
 
 
-def safety():
-    """A brass safety pin, put through the paper with the line inside it."""
-    reset(300, 860, 3.0, 80, exposure=0.1, sky=0.8)
-    brass = plain("b", (0.80, 0.58, 0.26), 0.25, 1, noise=0.18, scale=5)
+def safety(name="clip-1", metal=(0.80, 0.58, 0.26), cap=None):
+    """A safety pin, put through the paper with the line inside it. `cap` = the colour of an enamelled head."""
+    reset(300, 860, 3.0, 64, exposure=0.1, sky=0.8)
+    brass = plain("b", metal, 0.25, 1, noise=0.18, scale=5)
+    head = plain("h", cap, 0.3, coat=0.8) if cap else brass
     root = bpy.data.objects.new("root", None)
     link(root)
     r = 0.075
@@ -90,28 +95,28 @@ def safety():
     wire(spline([(-0.30, 1.75, 0), (-0.30, 0.6, 0), (-0.27, -1.0, 0), (-0.22, -2.0, 0)] + coil + [(0.24, -2.0, 0.08), (0.36, -1.0, 0.1), (0.33, 0.6, 0.1), (0.30, 1.6, 0.06)], 260), r, brass).parent = root
     # the cap: a folded shield
     pts = [(-0.46, 1.35), (0.44, 1.35), (0.50, 1.9), (0.40, 2.38), (0.12, 2.62), (-0.14, 2.62), (-0.42, 2.38), (-0.52, 1.9)]
-    c = prism(pts, 0.30, brass, 0.12, 5, (0, 0, -0.12))
+    c = prism(pts, 0.30, head, 0.12, 5, (0, 0, -0.12))
     c.parent = root
-    d = prism([(x * 0.55, 1.98 + (y - 1.98) * 0.55) for x, y in pts], 0.06, plain("d", (0.42, 0.27, 0.10), 0.4, 1), 0.02, 3, (0, 0, 0.16))
+    d = prism([(x * 0.55, 1.98 + (y - 1.98) * 0.55) for x, y in pts], 0.06, plain("d", tuple(0.72 * c for c in cap), 0.4, coat=0.5) if cap else plain("d", tuple(0.5 * c for c in metal), 0.4, 1), 0.02, 3, (0, 0, 0.16))
     d.parent = root
     root.rotation_euler = (0, math.radians(12), math.radians(-9))
     root.location = (0, -0.05, 2)
-    shot(P("clip-1"))
+    shot(P(name))
 
 
-def paperclip():
-    """A big steel paper clip bent over the line."""
-    reset(300, 860, 3.0, 80, exposure=0.1, sky=0.85)
-    steel = plain("s", (0.76, 0.74, 0.70), 0.2, 1, noise=0.12, scale=6)
+def paperclip(name="clip-2", coat=None):
+    """A big paper clip bent over the line: bare steel, or wire in a coloured coat."""
+    reset(300, 860, 3.0, 64, exposure=0.1, sky=0.85)
+    steel = plain("s", coat, 0.32, coat=0.6) if coat else plain("s", (0.76, 0.74, 0.70), 0.2, 1, noise=0.12, scale=6)
     def arc(cx, cy, r, a0, a1, k=9):
         return [(cx + r * math.cos(t), cy + r * math.sin(t), 0) for t in np.linspace(a0, a1, k)]
     pi = math.pi
     q = [(0.60, -1.1, 0), (0.60, 0.8, 0)] + arc(0, 1.35, 0.60, 0, pi) + [(-0.60, 0.8, 0), (-0.60, -1.5, 0)] + arc(-0.08, -1.85, 0.52, pi, 2 * pi) + [(0.44, -1.2, 0), (0.44, 0.5, 0)] + arc(0.03, 0.85, 0.41, 0, pi) + [(-0.38, 0.4, 0), (-0.38, -1.0, 0)]
     c = spline([(x, y, 0.10 * (i / len(q))) for i, (x, y, _) in enumerate(q)], 420)
-    o = wire(c, 0.075, steel)
+    o = wire(c, 0.092 if coat else 0.075, steel)
     o.rotation_euler = (math.radians(-4), math.radians(16), math.radians(6))
     o.location = (0, -0.1, 2)
-    shot(P("clip-2"))
+    shot(P(name))
 
 
 def nail():
@@ -135,6 +140,73 @@ def knot():
     rope(spline(a, 460), R, J, hairs=24, seed=11, fray=(0, 0.5))
     rope(spline(b, 460), R, J, hairs=24, seed=12, fray=(0, 0.5))
     shot(P("knot"))
+
+
+RK = 0.115
+
+
+def line_in(J, z=0.5, gap=0.35):
+    """The string itself, coming in from both sides and running into the knot."""
+    for q, sd in (([(-4.2, 0.01, z), (-1.5, 0.02, z), (-gap, 0.03, z)], 13), ([(4.2, 0, z), (1.5, -0.01, z), (gap, -0.02, z)], 14)):
+        rope(spline(q, 420), RK, J, hairs=22, seed=sd)
+
+
+def wound(J, turns, w, z=0.5, r=0.21, seed=15):
+    """The line laid round itself a few times and pulled tight."""
+    rope([(-w + 2 * w * i / 239, r * math.sin(i / 239 * turns * 2 * math.pi), z + r * math.cos(i / 239 * turns * 2 * math.pi)) for i in range(240)], RK, J, hairs=20, seed=seed)
+
+
+def knot_bow(name, double):
+    """Tied the way a present is: one bow, or two when the first did not hold."""
+    reset(560, 420, 5.2, 48, exposure=0.05)
+    J = jute()
+    line_in(J)
+    sets = [(1.0, 0.0, 0.62)] + ([(0.74, 0.46, 0.80)] if double else [])
+    for n, (k, tilt, z) in enumerate(sets):
+        c, s = math.cos(tilt), math.sin(tilt)
+        T = lambda q: [(k * (x * c - y * s), k * (x * s + y * c), z + h) for x, y, h in q]
+        rope(spline(T([(0.08, -0.04, 0.1), (-0.40, 0.42, 0.2), (-0.98, 0.62, 0.18), (-1.22, 0.24, 0.1), (-0.80, -0.06, 0.12), (-0.05, 0.02, 0.16)]), 260), RK * 0.86, J, hairs=18, seed=31 + n)
+        rope(spline(T([(-0.08, -0.04, 0.1), (0.42, 0.40, 0.2), (0.94, 0.68, 0.18), (1.20, 0.32, 0.1), (0.82, -0.04, 0.12), (0.05, 0.02, 0.16)]), 260), RK * 0.86, J, hairs=18, seed=36 + n)
+    for q, sd in (([(0, 0, 0.6), (-0.22, -0.42, 0.62), (-0.30, -0.86, 0.5), (-0.52, -1.30, 0.42)], 33), ([(0, 0, 0.6), (0.24, -0.36, 0.62), (0.42, -0.74, 0.5), (0.50, -1.12, 0.42)], 34)):
+        rope(spline(q, 220), RK * 0.86, J, hairs=22, seed=sd, fray=(0, 0.34))
+    rope(spline([(-0.17, -0.14, 0.6), (-0.13, 0.17, 0.92), (0.14, 0.15, 0.95), (0.18, -0.15, 0.6)], 60), RK, J, hairs=14, seed=35)
+    shot(P(name))
+
+
+def knot_plain():
+    """One tight overhand knot. The two ends stand up like ears."""
+    reset(560, 420, 5.2, 48, exposure=0.05)
+    J = jute()
+    line_in(J)
+    rope(spline([(-0.5, 0.02, 0.5), (-0.24, -0.20, 0.72), (0.10, -0.20, 0.86), (0.27, 0.04, 0.78), (0.08, 0.24, 0.66), (-0.20, 0.17, 0.72), (-0.22, -0.06, 0.88), (0.02, -0.02, 1.0), (0.18, 0.26, 0.9), (0.30, 0.66, 0.66)], 360), RK, J, hairs=20, seed=16, fray=(0, 0.42))
+    rope(spline([(0.45, -0.02, 0.5), (0.20, 0.10, 0.6), (-0.06, 0.26, 0.72), (-0.26, 0.62, 0.6)], 240), RK, J, hairs=20, seed=17, fray=(0, 0.42))
+    shot(P("knot-3"))
+
+
+def knot_wound():
+    """The careful repair: both ends laid side by side and wound round and round."""
+    reset(560, 420, 5.2, 48, exposure=0.05)
+    J = jute()
+    line_in(J, gap=0.1)
+    wound(J, 6.5, 0.62)
+    for q, sd in (([(-0.60, -0.1, 0.5), (-0.82, -0.24, 0.55), (-1.06, -0.42, 0.45)], 18), ([(0.60, 0.1, 0.5), (0.84, 0.22, 0.55), (1.02, 0.44, 0.45)], 19)):
+        rope(spline(q, 120), RK, J, hairs=20, seed=sd, fray=(0, 0.36))
+    shot(P("knot-4"))
+
+
+def knot_yarn():
+    """Out of twine: a leftover bit of brick red yarn does the job."""
+    reset(560, 420, 5.2, 48, exposure=0.05)
+    J, Y = jute(), [plain(f"yarn{i}", c, 0.95, noise=0.2, scale=6, bump=0.5, bscale=40) for i, c in enumerate([(0.42, 0.10, 0.065), (0.36, 0.08, 0.05), (0.50, 0.14, 0.09)])]
+    line_in(J, gap=0.0)
+    r = 0.075
+    rope([(-0.17 + 0.34 * i / 159, 0.185 * math.sin(i / 159 * 5 * math.pi * 2), 0.5 + 0.185 * math.cos(i / 159 * 5 * math.pi * 2)) for i in range(160)], r, Y, hairs=30, seed=51)
+    for q, sd in (([(0.05, 0, 0.7), (-0.30, 0.34, 0.85), (-0.72, 0.50, 0.8), (-0.86, 0.20, 0.72), (-0.50, -0.02, 0.74), (0, 0, 0.78)], 52), ([(-0.05, 0, 0.7), (0.32, 0.32, 0.85), (0.70, 0.54, 0.8), (0.88, 0.26, 0.72), (0.52, 0, 0.74), (0, 0, 0.78)], 53)):
+        rope(spline(q, 220), r, Y, hairs=30, seed=sd)
+    for q, sd in (([(0, 0, 0.7), (-0.14, -0.40, 0.75), (-0.36, -0.94, 0.5)], 54), ([(0, 0, 0.7), (0.18, -0.36, 0.75), (0.26, -0.80, 0.5)], 55)):
+        rope(spline(q, 180), r, Y, hairs=30, seed=sd, fray=(0, 0.25))
+    rope(spline([(-0.10, -0.09, 0.7), (-0.07, 0.11, 0.92), (0.09, 0.10, 0.93), (0.11, -0.09, 0.7)], 50), r, Y, hairs=20, seed=56)
+    shot(P("knot-5"))
 
 
 def fray():
@@ -304,29 +376,26 @@ def frame_nail():
 
 
 def frame_front():
-    """The frame in the hand: with its twine, without the wall."""
+    """The frame in the hand, without the wall. Its string is drawn live by the page, so it is left out here."""
     reset(1320, 1080, 13.2, 48, exposure=0.12)
     front(Y0)
-    J, top = jute(), Y0 + H / 2 + 1.75
-    for s in (-1, 1):
-        rope(spline([(s * 3.9, Y0 + H / 2 - 0.35, 0.2), (s * 3.6, Y0 + H / 2 + 0.02, 0.3), (s * 1.8, Y0 + H / 2 + 0.92, 0.36), (s * 0.12, top + 0.06, 0.42), (0, top + 0.13, 0.44)], 300), 0.085, J, hairs=18, seed=50 + s)
     shot(P("frame-front"))
 
 
 def frame_back():
-    """The frame turned round: bare wood, brass rings with the twine, and an open middle where the board sits."""
+    """The frame turned round: bare wood, brass rings with the ends of the twine, and an open middle where the board sits."""
     reset(1320, 1080, 13.2, 48, exposure=0.12)
     k = dict(tint=(2.5, 2.55, 2.5), rot=math.pi / 2)
     wood, wood2 = picture("b1", P("walnut"), 0.13, P("walnut-n"), 0.75, 0.8, **k), picture("b2", P("walnut"), 0.13, P("walnut-n"), 0.75, 0.8, offset=(0.3, 0.6, 0), **k)
     ring4(Y0, [(0, 0.0), (0, 0.50), (0.80, 0.50), (0.80, 0.0)], wood, wood2, 0.03)
     ring4(Y0, [(0.80, 0.0), (0.80, 0.14), (1.05, 0.14), (1.05, 0.0)], wood, wood2, 0.01)
-    brass, J, top = plain("br", (0.70, 0.50, 0.22), 0.35, 1, noise=0.3, scale=5), jute(), Y0 + H / 2 + 1.75
+    brass, J = plain("br", (0.70, 0.50, 0.22), 0.35, 1, noise=0.3, scale=5), jute()
     for s in (-1, 1):
         x, y = s * 3.9, Y0 + H / 2 - 0.42
         slab(x, y - 0.1, 0.6, 0.34, 0.5, 0.05, brass, 0.08, 0.02)
         turned([(0.07, 0), (0.07, 0.05), (0.03, 0.07)], brass, (x, y - 0.2, 0.65))
         wire([(x + 0.2 * math.cos(a), y + 0.2 + 0.2 * math.sin(a), 0.70) for a in np.linspace(0, 6.283, 30)], 0.04, brass)
-        rope(spline([(x + s * 0.05, y + 0.12, 0.6), (x - s * 0.02, y + 0.32, 0.82), (s * 3.2, Y0 + H / 2 + 0.25, 0.7), (s * 1.8, Y0 + H / 2 + 0.95, 0.5), (s * 0.12, top + 0.06, 0.44), (0, top + 0.13, 0.44)], 300), 0.085, J, hairs=18, seed=60 + s)
+        rope(spline([(x + s * 0.05, y + 0.12, 0.6), (x - s * 0.02, y + 0.32, 0.82), (x - s * 0.16, y + 0.50, 0.80)], 60), 0.085, J, hairs=18, seed=60 + s)
         for i in range(3):
             rope([(x - s * 0.10 + 0.05 * math.cos(a) - s * 0.09 * i, y + 0.42 + i * 0.08 + 0.13 * math.sin(a), 0.78 + 0.1 * math.cos(a)) for a in np.linspace(0, 6.283, 24)], 0.06, J, hairs=8, seed=70 + i)
     shot(P("frame-back"))
@@ -343,7 +412,11 @@ def turnbutton():
     shot(P("turnbutton"))
 
 
-JOBS = {"shelf": lambda: album(False), "binder": binder, "safety": safety, "paperclip": paperclip, "frame_nail": frame_nail, "frame_front": frame_front, "frame_back": frame_back, "turnbutton": turnbutton, "twine": twine, "nail": nail, "knot": knot, "fray": fray, "album": album, "frame": frame, **{f"peg{k}": (lambda k=k: peg(k)) for k in range(4)}}
+JOBS = {"shelf": lambda: album(False), "binder": binder, "safety": safety, "paperclip": paperclip,
+        "binder-red": lambda: binder("clip-3", (0.36, 0.075, 0.045)), "binder-mustard": lambda: binder("clip-4", (0.62, 0.37, 0.05)),
+        "safety-steel": lambda: safety("clip-5", (0.72, 0.71, 0.70)), "safety-red": lambda: safety("clip-6", (0.72, 0.71, 0.70), (0.42, 0.09, 0.06)), "safety-teal": lambda: safety("clip-7", (0.80, 0.58, 0.26), (0.075, 0.235, 0.245)),
+        "paperclip-red": lambda: paperclip("clip-8", (0.44, 0.10, 0.06)), "paperclip-teal": lambda: paperclip("clip-9", (0.09, 0.25, 0.27)), "paperclip-yellow": lambda: paperclip("clip-10", (0.70, 0.45, 0.06)),
+        "knot-1": lambda: knot_bow("knot-1", False), "knot-2": lambda: knot_bow("knot-2", True), "knot-3": knot_plain, "knot-4": knot_wound, "knot-5": knot_yarn, "frame_nail": frame_nail, "frame_front": frame_front, "frame_back": frame_back, "turnbutton": turnbutton, "twine": twine, "nail": nail, "knot": knot, "fray": fray, "album": album, "frame": frame, **{f"peg{k}": (lambda k=k: peg(k)) for k in range(6)}}
 for a in sys.argv[2:]:
     if a in JOBS:
         JOBS[a]()

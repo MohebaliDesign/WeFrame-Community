@@ -64,7 +64,7 @@ for n, q in (("leather", 82), ("leather-n", 84), ("walnut", 84), ("walnut-n", 80
     save(load(n).convert("RGB"), n, q)
 twine()
 save(load("paper").convert("RGB"), "paper", 80)
-for n in ("peg-0", "peg-1", "peg-2", "peg-3", "clip-0", "clip-1", "clip-2"):
+for n in [f"peg-{i}" for i in range(6)] + [f"clip-{i}" for i in range(11)]:
     save(spread(load(n)).resize((176, 504), Image.LANCZOS), n, 90)
 save(spread(load("turnbutton")), "turnbutton", 88)
 
@@ -80,6 +80,8 @@ def melt(im, units, lo, hi, both=False, only_below=None):
 
 save(spread(melt(load("nail"), 4.4, 0.85, 1.1)), "nail", 90)
 save(spread(melt(load("knot"), 5.2, 1.25, 1.5, True)), "knot", 90)
+for i in range(1, 6):
+    save(spread(melt(load(f"knot-{i}"), 5.2, 1.30, 1.55, True)), f"knot-{i}", 90)
 f = np.asarray(load("fray").convert("RGBA")).copy()
 f[..., 3] = (f[..., 3] * np.clip((np.arange(f.shape[1]) / f.shape[1] - 0.45) / 0.1, 0, 1)[None, :]).astype(np.uint8)
 save(spread(Image.fromarray(f, "RGBA")), "fray", 90)

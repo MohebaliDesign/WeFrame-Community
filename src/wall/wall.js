@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { plan, decorate, PRINT } from './layout.js';
 import { load, tex, setPaper, drawPrint, drawSign, PW, PH } from './textures.js';
 import { flatVert, flatFrag, blobFrag, wallVert, wallFrag, ropeVert } from './shaders.js';
-import { Rope } from './rope.js';
+import { Rope, KNOTS } from './rope.js';
 import { Print } from './print.js';
 import { Falling } from './clips.js';
 
@@ -12,6 +12,8 @@ const T = import.meta.env.BASE_URL + 'tex/';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* The wall draws only while something moves. `ui` is how it talks to the page. */
+const PEGS = [0, 1, 2, 3, 4, 5].map(i => `peg-${i}`), CLIPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `clip-${i}`);
+
 export class Wall {
   constructor(canvasEl, { ui, sound }) {
     this.cv = canvasEl; this.ui = ui; this.sound = sound;
@@ -23,7 +25,7 @@ export class Wall {
   }
 
   async init() {
-    const names = ['wall', 'crumple', 'letter', 'twine', 'nail', 'knot', 'fray', 'album', 'frame', 'paper', 'peg-0', 'peg-1', 'peg-2', 'peg-3', 'clip-0', 'clip-1', 'clip-2', 'tape-0', 'tape-1'];
+    const names = ['wall', 'crumple', 'letter', 'twine', 'nail', 'fray', 'album', 'frame', 'paper', ...KNOTS.map(k => k.img), ...PEGS, ...CLIPS, 'tape-0', 'tape-1'];
     const got = await Promise.all(names.map(n => load(`${T}${n}.webp`))), img = Object.fromEntries(names.map((n, i) => [n, got[i]]));
     setPaper(img.paper);
     const r = this.r = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, powerPreference: 'high-performance' });
@@ -36,12 +38,12 @@ export class Wall {
     const flat = (t, o = {}) => new THREE.ShaderMaterial({ vertexShader: flatVert, fragmentShader: flatFrag, transparent: true, depthTest: false, depthWrite: false, uniforms: { uMap: { value: t }, uAlpha: { value: 1 }, uBright: { value: 1 } }, ...o });
     const blob = (t, a, lod) => new THREE.ShaderMaterial({ vertexShader: flatVert, fragmentShader: blobFrag, transparent: true, depthTest: false, depthWrite: false, uniforms: { uMap: { value: t }, uAlpha: { value: a }, uLod: { value: lod } } });
     const twine = tex(img.twine); twine.wrapS = THREE.RepeatWrapping;
-    const crumple = tex(img.crumple, { repeat: true }), back = tex(img.letter), nail = tex(img.nail), knot = tex(img.knot), held = n => { const t = tex(img[n]); return { mat: flat(t), shadow: blob(t, 0.62, 4) }; };
+    const crumple = tex(img.crumple, { repeat: true }), back = tex(img.letter), nail = tex(img.nail), held = n => { const t = tex(img[n]); return { mat: flat(t), shadow: blob(t, 0.44, 4.3) }; };
     this.mats = {
       crumple: { value: crumple }, back: { value: back }, eye: { value: new THREE.Vector3() },
       rope: new THREE.ShaderMaterial({ vertexShader: ropeVert, fragmentShader: flatFrag, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uMap: { value: twine }, uAlpha: { value: 1 }, uBright: { value: 0.97 } } }),
-      nail: flat(nail), nailShadow: blob(nail, 0.6, 3.6), knot: flat(knot), knotShadow: blob(knot, 0.6, 3.6), fray: flat(tex(img.fray), { side: THREE.DoubleSide }),
-      pegs: [0, 1, 2, 3].map(i => held(`peg-${i}`)), clips: [0, 1, 2].map(i => held(`clip-${i}`)), tapes: [0, 1].map(i => tex(img[`tape-${i}`])),
+      nail: flat(nail), nailShadow: blob(nail, 0.48, 3.8), knots: KNOTS.map(k => { const t = tex(img[k.img]); return { mat: flat(t), shadow: blob(t, 0.46, 3.8) }; }), fray: flat(tex(img.fray), { side: THREE.DoubleSide }),
+      pegs: PEGS.map(held), clips: CLIPS.map(held), tapes: [0, 1].map(i => tex(img[`tape-${i}`])),
     };
     const wallTex = tex(img.wall, { repeat: true, aniso: 4 });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: wallVert, fragmentShader: wallFrag, depthTest: false, depthWrite: false, uniforms: { uMap: { value: wallTex }, uCentre: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(1, 1) }, uTile: { value: 12 }, uTime: { value: 0 } } }));
@@ -82,13 +84,13 @@ export class Wall {
     this.draw();
   }
   /** Back in its place, with the small knock of something being put down. */
-  async put(what) {
+  async put(what, force = 1) {
     await this.take(what, false);
     const o = this[what], y = o.position.y;
     if (this.reduced) return;
     this.sound.clunk();
-    gsap.fromTo(o.position, { y: y + 0.16 }, { y, duration: 0.42, ease: 'bounce.out', onUpdate: () => this.wake(0.2) });
-    if (what === 'frame') gsap.fromTo(o.rotation, { z: 0.05 }, { z: 0, duration: 1.5, ease: 'elastic.out(1.1, 0.35)', onUpdate: () => this.wake(0.2) });
+    gsap.fromTo(o.position, { y: y + 0.16 * force }, { y, duration: 0.42, ease: 'bounce.out', onUpdate: () => this.wake(0.2) });
+    if (what === 'frame') gsap.fromTo(o.rotation, { z: 0.05 * force }, { z: 0, duration: 1.5, ease: 'elastic.out(1.1, 0.35)', onUpdate: () => this.wake(0.2) });
   }
   /** Where the album or the frame itself is on the screen, without the shelf, the nail and the shadows. */
   rect(what) {

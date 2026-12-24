@@ -1,3 +1,5 @@
+import { PAGES, rustle } from './rustle.js';
+
 /* Six short tunes, played live by the browser. No audio files, so nothing to download and no rights to clear. */
 export const Sound = (() => {
   let ctx, out, noise, timer, step = 0, next = 0, tune = null, muted = false, bus = null, fz = 0, level = .63;
@@ -28,6 +30,16 @@ export const Sound = (() => {
     s.buffer = noise; f.type = type; f.frequency.value = freq;
     v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + d);
     s.connect(f).connect(v).connect(to); s.start(t, Math.random() * .5, d + .05);
+  }
+  /* Three takes of each page sound, so that no two turns are the same. */
+  let takes = null;
+  function page(kind, g) {
+    takes ||= Object.fromEntries(PAGES.map(k => [k, [1, 2, 3].map(n => { const a = rustle(k, ctx.sampleRate, n * 5 + k.length), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.getChannelData(0).set(a); return b; })]));
+    const src = ctx.createBufferSource(), v = ctx.createGain();
+    src.buffer = takes[kind][Math.floor(Math.random() * 3)];
+    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    v.gain.value = g;
+    src.connect(v).connect(out); src.start();
   }
   const kick = (to, t, g = .4) => tone(to, t, 43, { type: 'sine', d: .16, g, bend: -19, cut: 900 });
   const TUNES = {
@@ -124,7 +136,8 @@ export const Sound = (() => {
     pluck(n = 0) { if (muted || !boot()) return; tone(out, ctx.currentTime, 57 + n * 5, { d: .5, g: .16, cut: 2000 }); },
     creak(g = 1) { if (muted || !boot()) return; const t = ctx.currentTime; for (let i = 0; i < 7; i++) hit(out, t + i * .035 + Math.random() * .02, { d: .03, g: .05 * g, freq: 500 + Math.random() * 500, type: 'bandpass' }); },
     snap() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .09, g: .5, freq: 1500, type: 'bandpass' }); tone(out, t, 45, { d: .35, g: .28, bend: -9, cut: 1600 }); },
-    paper() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .16, g: .06, freq: 3800, type: 'bandpass' }); hit(out, t + .07, { d: .13, g: .045, freq: 5200, type: 'bandpass' }); },
+    paper() { if (muted || !boot()) return; page('lift', 0.26); },
+    page(kind) { if (muted || !boot()) return; page(kind, { lift: 0.24, turn: 0.42, lay: 0.34 }[kind]); },
     crunch(g = 1) { if (muted || !boot()) return; const t = ctx.currentTime; for (let i = 0; i < 9; i++) hit(out, t + i * 0.018 + Math.random() * 0.02, { d: 0.025 + Math.random() * 0.03, g: 0.09 * g * Math.random(), freq: 2600 + Math.random() * 3600, type: 'bandpass' }); },
     tape(off) { if (muted || !boot()) return; const t = ctx.currentTime, n = off ? 9 : 6; for (let i = 0; i < n; i++) hit(out, t + i * 0.022 + Math.random() * 0.01, { d: 0.035, g: (off ? 0.10 : 0.05) * (0.6 + Math.random() * 0.6), freq: 1900 + i * 260, type: 'bandpass' }); },
     clunk() { if (muted || !boot()) return; const t = ctx.currentTime; hit(out, t, { d: .05, g: .3, freq: 900, type: 'bandpass' }); tone(out, t, 38, { type: 'sine', d: .09, g: .3, bend: -5, cut: 500 }); },

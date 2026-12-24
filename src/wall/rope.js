@@ -10,6 +10,9 @@ export const Z = 0.30;       // how far the twine stands off the wall
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 
+/* Nobody ties the same knot twice: [picture, how it is seen closing]. */
+export const KNOTS = ['knot', 'knot-1', 'knot-3', 'knot-2', 'knot-4', 'knot-5'].map(img => ({ img }));
+
 /* A string is a chain of points (verlet). Prints add weight where they hang, so the sag is real. */
 export class Rope {
   constructor(wall, o, index) {
@@ -141,9 +144,12 @@ export class Rope {
     this.ends = null;
     this.torn = 0; this.tying = null; this.over = 0;
     this.knotAt = i;
-    this.knot = wall.sprite(wall.mats.knot, 2.58, 1.93, 1.6);
-    this.knotShade = wall.sprite(wall.mats.knotShadow, 2.58, 1.93, 0.14);
-    gsap.from(this.knot.scale, { x: 0.7, y: 0.4, duration: 0.45, ease: 'back.out(2.2)' });
+    // the next kind of knot, different from string to string and from one time to the next
+    const kind = wall.mats.knots[(wall.tied = (wall.tied ?? this.index * 2 - 1) + 1) % KNOTS.length], flip = wall.tied % 4 > 1 ? -1 : 1;
+    this.knot = wall.sprite(kind.mat, 2.58, 1.93, 1.6);
+    this.knotShade = wall.sprite(kind.shadow, 2.58, 1.93, 0.14);
+    this.knot.scale.x = this.knotShade.scale.x = flip;
+    gsap.from(this.knot.scale, { x: 0.45 * flip, y: 0.3, duration: 0.55, ease: 'back.out(2.2)', onUpdate: () => wall.wake(0.2) });
     wall.sound.click(); wall.sound.pluck(3);
     this.shake(1);
     extra.forEach((p, k) => {

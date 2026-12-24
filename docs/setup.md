@@ -59,7 +59,7 @@ npm run build
 | --- | --- |
 | `src/wall` | the plaster, strings, pegs and prints, and how prints are laid out for any number of guests |
 | `src/profile`, `src/player` | the sheets behind a print, the 3D radio and cassettes |
-| `src/album`, `src/about`, `src/people`, `src/join` | the album, the WeFrame letter, the guest list, the form |
+| `src/album`, `src/about`, `src/people`, `src/join` | the album, the WeFrame letter, the guest list (an old phone book; `chance.js` is the optional "take a fal" button), the form |
 | `src/copy/fa.js` | every text on the site |
 | `shared`, `server`, `api` | field limits, validation, storage and the endpoints |
 | `tools/assets` | Python scripts that made the textures and 3D models (numpy, scipy, Pillow, Blender's `bpy`) |

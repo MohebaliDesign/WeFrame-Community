@@ -43,7 +43,7 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEMO) window.wall = wall;
 const profile = new Profile({ wall, sound: Sound, onedit: () => openJoin() });
 const album = buildAlbum({ sound: Sound, wall });
 const about = buildAbout({ sound: Sound, wall });
-const people = buildPeople(p => { wall.find(p.guest.id); wait(420).then(() => profile.open(p)); });
+const people = buildPeople(p => { wall.find(p.guest.id); wait(420).then(() => profile.open(p)); }, { sound: Sound });
 const join = buildJoin({
   sound: Sound,
   onadded: async g => { me = mine.get(); guests.push(g); await hang(); wall.find(g.id); wall.sound.click(); },

@@ -16,6 +16,24 @@ const PLANS = {
 };
 const GAP = 0.40; // clear card between a print and the words under it
 
+/** The tooth of thick card: soft hills, short fibres pressed into it, fine grain. Light and dark are high and low; it tiles. */
+export function fibres() {
+  const n = 512, [c, x] = canvas(n, n);
+  x.fillStyle = '#808080'; x.fillRect(0, 0, n, n);
+  const round = (px, py, r, f) => { for (const i of [-n, 0, n]) for (const j of [-n, 0, n]) if (px + i > -r && px + i < n + r && py + j > -r && py + j < n + r) f(px + i, py + j); };
+  for (let i = 0; i < 260; i++) {
+    const r = 14 + jitter(i, 1.7) * 46, up = jitter(i, 2.3) > 0.5;
+    round(jitter(i, 3.1) * n, jitter(i, 4.7) * n, r, (a, b) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, up ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.10)'); g.addColorStop(1, up ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); });
+  }
+  x.lineCap = 'round';
+  for (let i = 0; i < 1500; i++) {
+    const a = jitter(i, 5.9) * 6.28, l = 5 + jitter(i, 6.3) * 20, q = a + (jitter(i, 7.7) - 0.5) * 1.6;
+    x.strokeStyle = jitter(i, 8.1) > 0.45 ? `rgba(255,255,255,${0.08 + jitter(i, 9.3) * 0.16})` : `rgba(0,0,0,${0.06 + jitter(i, 9.3) * 0.14})`; x.lineWidth = 0.7 + jitter(i, 10.1) * 0.9;
+    round(jitter(i, 11.3) * n, jitter(i, 12.7) * n, 30, (px, py) => { x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * 0.5, py + Math.sin(a) * l * 0.5, px + Math.cos(a) * l * 0.5 + Math.cos(q) * l * 0.5, py + Math.sin(a) * l * 0.5 + Math.sin(q) * l * 0.5); x.stroke(); });
+  }
+  return c;
+}
+
 /** Shares the photos out over pages: a wide one alone, the others in twos and threes, so no two pages look alike. */
 export function share(photos) {
   const pages = [], left = photos.slice(), rhythm = [2, 1, 3, 2, 3, 1];

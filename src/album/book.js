@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { load, canvas } from '../wall/textures.js';
-import { PAGE, CW, CH, share, drawPage } from './pages.js';
+import { PAGE, CW, CH, share, drawPage, fibres } from './pages.js';
 import { Twine } from './twine.js';
+import { Sheet } from './sheet.js';
 import { fa } from '../copy/fa.js';
 
 const B = import.meta.env.BASE_URL, { w: W, h: H } = PAGE;
@@ -10,7 +11,6 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const SEG = 36, ROWS = 14;
 const COVER = { w: W + 0.32, h: H + 0.64 };
 const STICKERS = ['star', 'camera', 'flower', 'tape', 'tea', 'stamp', 'crayon', 'hello', 'ticket', 'tv'];
-const facet = (x, y, a, b, o) => Math.abs((((x * a + y * b + o) % 1) + 1) % 1 - 0.5);
 
 /* A leather album on a table, seen from above. The spine is on the right when it is shut, as in any Persian book:
    leaves wait on the left (x < 0) and are turned over to the right (x > 0). */
@@ -35,7 +35,7 @@ export class Book {
     this.tilt = 0.16;
     const key = this.key = new THREE.SpotLight('#fff0dc', 4000, 0, 0.62, 0.85, 2);
     key.position.set(-17, 15, 27); key.target.position.set(0, 0, 0); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 12; key.shadow.camera.far = 60; key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
+    key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 12; key.shadow.camera.far = 60; key.shadow.radius = 5; key.shadow.bias = -0.0009; key.shadow.normalBias = 0.07;
     s.add(key, key.target, new THREE.HemisphereLight('#fff6ea', '#6a4a34', 1.6));
 
     const table = this.table = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ map: this.tex(wood, [3.2, 2.1]), normalMap: this.tex(woodN, [3.2, 2.1], false), color: '#b0927e', roughness: 0.55, transparent: true }));
@@ -54,21 +54,20 @@ export class Book {
     this.look(true);
   }
 
-  /** From its place on the shelf (`rect`, in page pixels) to the middle of the screen, untied, and down onto the table. */
-  async arrive(rect, started) {
-    const { body, twine, sound } = this, o = { pull: 0, off: 0, table: 0, tilt: 0 };
-    const lay = () => { twine.set(o.pull, o.off); this.table.material.opacity = o.table; this.r.setClearAlpha(o.table); this.tilt = 0.16 * o.table; this.wake(0.2); };
-    if (this.reduced || !rect) { Object.assign(o, { pull: 1, off: 1, table: 1 }); lay(); started?.(); return; }
-    this.turning = true;
+  /** The way from its place on the shelf (`rect`, in page pixels) to the middle of the screen, untied, and down onto the table.
+      Built with the album in either place: played forwards it arrives, played backwards it goes home. */
+  way(rect) {
+    const { body, twine, sound } = this, o = { pull: 0, off: 0, table: 0 }, back = () => tl.timeScale() < 0;
+    const lay = () => {
+      twine.set(o.pull, o.off); this.table.material.opacity = o.table; this.r.setClearAlpha(o.table); this.tilt = 0.16 * o.table;
+      if (back() && tl.time() < 1.15) this.on.light?.();
+      this.wake(0.2);
+    };
     const b = this.cv.getBoundingClientRect(), v = this.view, per = (2 * v.z * Math.tan((this.cam.fov * Math.PI) / 360)) / b.height;
     const k = (rect.width * per) / COVER.w, cx = v.x + (rect.x + rect.width / 2 - b.x - b.width / 2) * per, cy = v.y - (rect.y + rect.height / 2 - b.y - b.height / 2) * per;
     body.scale.setScalar(k); body.position.set(cx + (COVER.w / 2) * k, cy, 0); body.rotation.set(0, 0, 0);
     this.gold.material.opacity = 0;
-    lay();
-    this.draw();
-    await started?.();
-    sound.paper();
-    const x1 = v.x + COVER.w / 2, y1 = v.y + 0.35, tl = gsap.timeline({ onUpdate: lay });
+    const x1 = v.x + COVER.w / 2, y1 = v.y + 0.35, tl = gsap.timeline({ paused: true, onUpdate: lay });
     // up from the shelf: first a small lift, then towards us with a lean
     tl.to(body.position, { y: cy + 0.9, duration: 0.26, ease: 'power2.out' }, 0)
       .to(body.position, { x: x1, duration: 0.95, ease: 'power3.inOut' }, 0.12)
@@ -84,21 +83,73 @@ export class Book {
       .to(o, { off: 1, duration: 0.75, ease: 'power1.in' }, 2.22)
       // the room changes to a table and the album is put down on it
       .to(o, { table: 1, duration: 0.75, ease: 'power1.inOut' }, 2.45)
-      .add(() => this.on.table?.(), 2.5)
+      .add(() => this.on.table?.(!back()), 2.5)
       .to(body.scale, { x: 1, y: 1, z: 1, duration: 0.62, ease: 'power2.in' }, 2.62)
       .to(body.position, { x: 0, y: 0, z: 0, duration: 0.62, ease: 'power2.in' }, 2.62)
-      .add(() => { sound.clunk(); navigator.vibrate?.(12); })
+      .add(() => { if (back()) sound.paper(); else { sound.clunk(); navigator.vibrate?.(12); } })
       .to(body.rotation, { keyframes: [{ x: 0.012, duration: 0.07 }, { x: 0, duration: 0.16 }] });
-    this.intro = tl;
-    await tl;
+    this.lay = lay;
+    return tl;
+  }
+  async arrive(rect, started) {
+    if (this.reduced || !rect) { this.twine.set(1, 1); this.table.material.opacity = 1; this.r.setClearAlpha(1); this.wake(0.2); started?.(); return; }
+    this.turning = true;
+    const tl = this.intro = this.way(rect);
+    this.lay();
+    this.draw();
+    await started?.();
+    if (this.leaving) return;
+    this.sound.paper();
+    await new Promise(done => { this.landed = done; tl.eventCallback('onComplete', done); tl.play(); });
+    if (this.leaving) return;
     this.intro = null;
     // the cover breathes once: this is where it opens
     const c = this.leaves[0], q = { t: 0 };
-    await gsap.to(q, { keyframes: [{ t: 0.055, duration: 0.3, ease: 'power2.out' }, { t: 0, duration: 0.3, ease: 'bounce.out' }], onUpdate: () => { this.bend(c, q.t); this.wake(0.2); } });
-    this.turning = false;
+    await gsap.to(this.breath = q, { keyframes: [{ t: 0.055, duration: 0.3, ease: 'power2.out' }, { t: 0, duration: 0.3, ease: 'bounce.out' }], onUpdate: () => { this.bend(c, q.t); this.wake(0.2); } });
+    if (!this.leaving) this.turning = false;
+  }
+  /** Shut, tied up again and put back on the shelf. It starts from whatever is happening now. */
+  async leave(rect) {
+    if (this.reduced || !rect) return;
+    this.leaving = this.turning = true; this.drag = null; this.rushed = false;
+    let tl = this.intro;
+    if (!tl) {
+      gsap.killTweensOf([this.breath, this.cover].filter(Boolean));
+      const open = this.leaves.filter(l => l.t > 0.001 || l.sheet), pages = open.filter(l => !l.cover).reverse(), cover = open.find(l => l.cover);
+      this.at = 0; this.focus = 0; this.zoomed = null;
+      this.look();
+      const shut = this.intro = gsap.timeline();
+      if (pages.length) shut.add(() => this.sound.page('turn'), 0);
+      // all the leaves together, one just behind the other
+      pages.forEach((l, i) => {
+        const q = { t: l.sheet ? l.sheet.turned : l.t };
+        l.sheet = null; l.bow = 0;
+        shut.to(q, { t: 0, duration: 0.62, ease: 'power2.inOut', onUpdate: () => { l.bow = 1.1 * Math.sin(Math.PI * q.t); this.bend(l, q.t); this.wake(0.2); } }, Math.min(0.24, i * 0.05));
+      });
+      if (cover) {
+        const q = { t: cover.t };
+        shut.to(q, { t: 0, duration: 0.6, ease: 'power2.in', onUpdate: () => { this.bend(cover, q.t); this.wake(0.2); } }, pages.length ? 0.42 : 0).add(() => this.sound.clunk());
+      }
+      if (!open.length) shut.to({}, { duration: 0.35 });
+      await Promise.all([shut, new Promise(r => setTimeout(r, open.length ? 0 : 350))]);
+      this.look(true);
+      tl = this.way(rect);
+      tl.timeScale(-1);
+      tl.progress(1, true);
+      this.lay();
+    }
+    this.landed?.();
+    await new Promise(done => {
+      this.intro = tl;
+      gsap.killTweensOf(tl);
+      tl.eventCallback('onComplete', null).eventCallback('onReverseComplete', done);
+      tl.play().timeScale(this.rushed ? -4.5 : -1.5);
+      if (!this.rushed) gsap.to(tl, { timeScale: -2.1, duration: 0.6, ease: 'power1.in' });
+    });
+    this.intro = null;
   }
   /** Somebody in a hurry taps once more. */
-  hurry() { this.intro?.timeScale(4); }
+  hurry() { this.rushed = true; const tl = this.intro; if (tl) gsap.to(tl, { timeScale: tl.timeScale() < 0 ? -4.5 : 4, duration: 0.2, overwrite: true }); }
 
   dispose() { this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 1; this.r?.dispose(); this.r?.forceContextLoss(); }
 
@@ -153,7 +204,7 @@ export class Book {
     if (faces.length % 2) faces.push(drawPage('left', [], { kraft, seed: 92 }));
 
     // leaf 0 is the front cover. A face turned to the right lies on the back of the leaf before it.
-    const face = f => new THREE.MeshStandardMaterial({ map: this.tex(f.canvas), roughness: 0.86, side: THREE.FrontSide });
+    const tooth = this.tex(fibres(), [2.6, 2.2], false), face = f => new THREE.MeshStandardMaterial({ map: this.tex(f.canvas), bumpMap: tooth, bumpScale: 0.9, roughness: 0.92, side: THREE.FrontSide });
     const plain = drawPage('left', [], { kraft, seed: 51 }), first = drawPage('left', [], { kraft, seed: 50 });
     this.title(first.canvas);
     const list = [first, ...faces, plain];
@@ -202,7 +253,7 @@ export class Book {
 
   addLeaf(front, back, cover, f, b) {
     const w = cover ? W + 0.32 : W, h = cover ? H + 0.64 : H, i = this.leaves.length, n = cover ? 1 : SEG;
-    const group = new THREE.Group(), leaf = { group, cover, w, h, t: 0, faces: [f, b], bow: 0, grab: 0, held: 0, crush: 0, ear: 0, flap: 0 };
+    const group = new THREE.Group(), leaf = { group, cover, w, h, t: 0, faces: [f, b], bow: 0, flap: 0, sheet: null };
     if (cover) {
       // stiff board: a box that turns as one piece
       const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), front), lin = new THREE.Mesh(new THREE.PlaneGeometry(W, H), back);
@@ -228,41 +279,27 @@ export class Book {
     leaf.i = i;
   }
 
-  /* t: 0 lies on the left, 1 lies on the right. In between the sheet behaves like card held by one edge:
-     `bow` curls it, the corner that is held leads the rest, `crush` buckles it there and `ear` folds that corner over. */
+  /* t: 0 lies on the left, 1 lies on the right. A page that is being turned takes its shape from its `sheet`;
+     otherwise it lies flat, or is bowed by `bow` on its way back when the whole album is shut. */
   bend(l, t) {
     l.t = t;
     const n = this.leaves.length, i = l.i, zl = -0.02 - i * 0.035 * (12 / Math.max(12, n)), zr = -0.50 + i * 0.035;
     const lie = l.cover ? [0, -0.62] : [zl, zr], z0 = lie[0] + (lie[1] - lie[0]) * t;
     if (l.cover) { l.group.rotation.y = t * Math.PI; l.group.position.set(0, 0, z0 + Math.sin(t * Math.PI) * 0.1); this.spine.position.z = -0.42 - 0.62 * t; return; }
-    const ds = l.w / SEG, C = SEG + 1, X = l.X ||= new Float32Array(C * (ROWS + 1)), Y = l.Y ||= new Float32Array(C * (ROWS + 1)), Z = l.Z ||= new Float32Array(C * (ROWS + 1)), D = l.D ||= new Float32Array(C * (ROWS + 1));
-    const { grab, held, crush, ear, flap } = l, seed = i * 3.7;
+    const ds = l.w / SEG, C = SEG + 1, X = l.X ||= new Float32Array(C * (ROWS + 1)), Z = l.Z ||= new Float32Array(C * (ROWS + 1)), { sheet, flap } = l;
+    const a = Math.PI * (1 - t), bow = Math.sin(t * Math.PI) * l.bow;
     for (let r = 0; r <= ROWS; r++) {
-      const v = 1 - (r / ROWS) * 2, q0 = Math.sin(t * Math.PI), lead = held * 0.085 * q0 * v * grab * (l.dir < 0 ? 1 : -1);
-      const tr = clamp(t + lead, 0, 1), a = Math.PI * (1 - tr), lift = Math.sin(tr * Math.PI), bow = lift * l.bow * (1 + 0.25 * v * grab * held);
+      const v = 1 - (r / ROWS) * 2;
       let x = 0, z = 0;
       for (let k = 0; k <= SEG; k++) {
         const o = r * C + k;
         if (k) {
-          const s = (k - 0.5) / SEG;
-          // near the spine the page climbs out of the fold, then lies flat
-          const hump = (1 - lift) * 0.16 * Math.exp(-s * 7) * Math.cos(s * 9) * (tr < 0.5 ? -1 : 1);
-          const q = a + bow * (s - 0.42) + hump + flap * s * s * (tr < 0.5 ? -1 : 1);
-          x += Math.cos(q) * ds; z += Math.sin(q) * ds;
+          const s = (k - 0.5) / SEG, q = sheet ? (sheet.at(k - 1, v) + sheet.at(k, v)) / 2 : a + bow * (s - 0.42), left = q > Math.PI / 2, down = Math.cos(q) ** 4;
+          // near the spine a page that lies down climbs out of the fold first, and its loose edge never lies quite flat
+          const e = q + (left ? -1 : 1) * down * (0.16 * Math.exp(-s * 7) * Math.cos(s * 9) + (0.055 + flap) * (s - 0.62) * s * s);
+          x += Math.cos(e) * ds; z += Math.sin(e) * ds;
         }
-        X[o] = x; Y[o] = (v * l.h) / 2; Z[o] = Math.max(z, 0) + Math.min(z, 0) * 0.2;
-        D[o] = 0;
-        const s = k / SEG, side = tr < 0.5 ? 1 : -1, up = 0.35 + 0.65 * Math.abs(Math.cos(a));
-        if (crush > 0.002) {
-          const d = (1 - s) * (1 - s) * 5 + (v - grab) * (v - grab) * 1.1, m = crush * Math.exp(-d);
-          const f = facet(s * 3.1, v * 1.9, 1, 0.7, seed) + 0.8 * facet(s * 3.1, v * 1.9, -0.9, 1.3, seed * 2) + 0.5 * facet(s * 3.1, v * 1.9, 2.1, 0.4, seed * 3) - 0.55;
-          D[o] = (f * 0.62 + 0.10) * m * up; Z[o] += D[o]; X[o] += f * 0.34 * m * (1 - Math.abs(Math.cos(a))); Y[o] -= m * f * 0.12;
-        }
-        if (ear > 0.002) {
-          // beyond this line the corner is folded towards the reader
-          const e = (s - 1) + (v * (grab || 1) - 1) * 0.42 + 0.16;
-          if (e > 0) { Z[o] += e * l.w * Math.sin(ear * 1.5) * 0.75; X[o] += side * e * l.w * (1 - Math.cos(ear * 1.5)) * 0.8; Y[o] -= Math.sign(grab || 1) * e * l.w * (1 - Math.cos(ear * 1.5)) * 0.5; }
-        }
+        X[o] = x; Z[o] = Math.max(z, 0) + Math.min(z, 0) * 0.2;
       }
     }
     for (let f = 0; f < 2; f++) {
@@ -270,29 +307,35 @@ export class Book {
       for (let r = 0; r <= ROWS; r++) for (let k = 0; k <= SEG; k++) {
         const o = r * C + k, a = r * C + Math.max(0, k - 1), b = r * C + Math.min(SEG, k + 1), nx = X[b] - X[a], nz = Z[b] - Z[a], len = Math.hypot(nx, nz) || 1;
         // the two faces are kept a hair apart along the normal
-        P.setXYZ(o, X[o] - (nz / len) * e, Y[o], z0 + Z[o] + (nx / len) * e);
+        P.setXYZ(o, X[o] - (nz / len) * e, ((1 - (r / ROWS) * 2) * l.h) / 2, Math.max(z0 + Z[o], X[o] < 0 ? zl : zr) + (nx / len) * e);
       }
       m.geometry.computeVertexNormals();
-      // lying down, creases are pressed nearly flat by the pages around them: the light still finds them, the page below stays below
-      if (crush > 0.002) { const press = 1 - clamp(Math.sin(t * Math.PI) * 3, 0.03, 1); if (press > 0) for (let o = 0; o < D.length; o++) P.setZ(o, P.getZ(o) - D[o] * press); }
       P.needsUpdate = true;
     }
   }
-  /** One step of a turn. While it is held the free edge runs ahead of the spine; let go, the air holds it back. */
-  sway(l, t, held) {
-    const now = performance.now(), dt = clamp((now - (l.at || now - 16)) / 1000, 0.004, 0.05), v = (t - l.t) / dt;
-    l.at = now;
-    const want = held ? l.dir * 1.35 : clamp(-v * 0.32, -1, 1) * 0.9, k = 1 - Math.exp(-dt * (held ? 14 : 9));
-    l.bow += (want - l.bow) * k;
-    l.held += ((held ? 1 : 0) - l.held) * k;
-    if (!held) l.crush += (Math.min(l.crush, l.worn || 0) - l.crush) * (1 - Math.exp(-dt * 5));
-    this.bend(l, t);
+  /** A page in the hand. It can be caught again while it is still coming down. */
+  pick(l, grab) {
+    if (l.sheet) { l.sheet.grab = grab; l.landed?.(); } else l.sheet = new Sheet(SEG, l.t > 0.5 ? 1 : 0, grab);
+    l.landed = null; l.slapped = false;
+    return l.sheet;
   }
-  /** The page comes down, slaps, and its loose edge settles. */
-  async settle(l) {
-    if (l.cover || this.reduced) { this.bend(l, Math.round(l.t)); return; }
-    l.t = Math.round(l.t); l.flap = 0.16;
-    gsap.to(l, { flap: 0, duration: 0.42, ease: 'bounce.out', onUpdate: () => { this.bend(l, l.t); this.wake(0.2); } });
+  /** Let go: it falls to one side by itself. Resolves when the next page may be taken. */
+  fall(l, to) {
+    l.sheet.drop(to);
+    this.wake(0.3);
+    return new Promise(done => { l.landed = done; });
+  }
+  /** Every page that is in the air, one step further. */
+  drift(dt) {
+    for (const l of this.leaves) {
+      const s = l.sheet;
+      if (!s) continue;
+      s.tick(dt);
+      const t = s.turned, gone = s.to === null ? 0 : s.to ? t : 1 - t;
+      if (gone > 0.80) { l.landed?.(); l.landed = null; }
+      if (gone > 0.95 && !l.slapped) { l.slapped = true; this.sound.page('lay'); }
+      if (s.rest) { l.sheet = null; this.bend(l, s.to); } else { this.bend(l, t); this.wake(0.2); }
+    }
   }
 
   get spread() { return this.at > 0; }
@@ -309,16 +352,25 @@ export class Book {
     }
     const to = this.at + d;
     if (to < 0 || to >= this.end) return;
-    const l = this.leaves[d > 0 ? this.at : to];
+    const l = this.leaves[d > 0 ? this.at : to], side = d > 0 ? 1 : 0;
     this.turning = true;
-    l.dir = d > 0 ? -1 : 1; l.grab = l.grab || -0.8;
     this.at = to; this.focus = d > 0 ? 0 : 1;
-    this.sound.paper(); if (l.cover) this.sound.clunk();
     this.look(); this.tell();
-    const o = { t: l.t };
-    await gsap.to(o, { t: d > 0 ? 1 : 0, duration: this.reduced ? 0.01 : l.cover ? 1.0 : 0.95, ease: 'power2.inOut', onUpdate: () => { const k = d > 0 ? o.t : 1 - o.t; this.sway(l, o.t, k < 0.42); this.wake(0.2); } });
-    this.settle(l);
-    if (l.cover && d < 0) this.sound.clunk();
+    if (this.reduced) this.bend(l, side);
+    else if (l.cover) {
+      const o = this.cover = { t: l.t };
+      this.sound.creak(0.5);
+      await gsap.to(o, { t: side, duration: 1.0, ease: 'power2.inOut', onUpdate: () => { this.bend(l, o.t); this.wake(0.2); } });
+      this.sound.clunk();
+    } else {
+      // the same as by hand: the lower corner is lifted, brought past the middle and let go
+      const s = this.pick(l, -0.85), o = { k: 1 - side };
+      this.sound.page('turn');
+      await gsap.to(o, { k: side ? 0.66 : 0.34, duration: 0.5, ease: 'sine.inOut', onUpdate: () => { s.hold(o.k); this.wake(0.2); } });
+      if (this.leaving) return;
+      await this.fall(l, side);
+    }
+    if (this.leaving) return;
     this.turning = false;
     this.wake(0.2);
   }
@@ -354,15 +406,7 @@ export class Book {
   }
 
   wake(t = 1) { this.awake = Math.max(this.awake, t); if (!this.raf && !this.frozen) { this.last = performance.now(); this.raf = requestAnimationFrame(n => this.tick(n)); } }
-  tick(now) { const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016); this.last = now; this.raf = 0; this.follow(dt); this.draw(); this.awake -= dt; if (!this.raf && (this.awake > 0 || this.drag)) this.raf = requestAnimationFrame(n => this.tick(n)); }
-  /* The page trails the hand a little, the way a real sheet does. */
-  follow(dt) {
-    const d = this.drag;
-    if (!d?.leaf || d.to === undefined) return;
-    const l = d.leaf;
-    this.sway(l, l.t + (d.to - l.t) * (1 - Math.exp(-dt * 16)), true);
-    this.wake(0.2);
-  }
+  tick(now) { const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016); this.last = now; this.raf = 0; this.drift(dt); this.draw(); this.awake -= dt; if (!this.raf && (this.awake > 0 || this.drag)) this.raf = requestAnimationFrame(n => this.tick(n)); }
   draw() {
     const v = this.view;
     this.gold.visible = this.leaves[0].t < 0.5;
@@ -378,7 +422,7 @@ export class Book {
     const spot = q => this.visible().find(s => Math.abs(q.x - (s.side < 0 ? -W + s.x : s.x)) < s.w / 2 + 0.15 && Math.abs(q.y - (H / 2 - s.y)) < s.h / 2 + 0.15);
     cv.addEventListener('pointerdown', e => {
       if (this.intro) { this.hurry(); return; }
-      if (e.button || this.turning || this.drag) return;
+      if (e.button || this.turning || this.drag || this.leaving) return;
       const q = aim(e);
       this.drag = { id: e.pointerId, x0: q.x, y0: q.y, sx: e.clientX, far: 0, in: inside(q) };
       if (this.drag.in) cv.setPointerCapture(e.pointerId);
@@ -395,24 +439,16 @@ export class Book {
         if (this.single && this.spread && ((next && this.focus === 0) || (!next && this.focus === 1))) { this.drag = null; this.go(next ? 1 : -1); return; }
         const i = next ? this.at : this.at - 1;
         if (i < 0 || i > this.end - 2) return;
-        d.leaf = this.leaves[i]; d.next = next; d.leaf.dir = next ? -1 : 1; d.x0 = q.x; d.leaf.grab = clamp(d.y0 / (H / 2), -1, 1); d.leaf.at = 0;
+        d.leaf = this.leaves[i]; d.next = next; d.x0 = q.x;
+        if (!d.leaf.cover) this.pick(d.leaf, clamp(d.y0 / (H / 2), -1, 1));
         gsap.killTweensOf(this.view);
-        this.sound.paper();
+        this.sound.page('lift');
         cv.style.cursor = 'grabbing';
       }
       const k = clamp(Math.abs(q.x - d.x0) / (W * 1.7), 0, 1);
       d.k = (d.next ? q.x > d.x0 : q.x < d.x0) ? k : 0;
-      if (!d.leaf.cover) {
-        // pulled in a hurry, card buckles under the thumb and does not come out quite smooth again
-        const now = performance.now(), fast = Math.abs(q.x - (d.px ?? q.x)) / Math.max(8, now - (d.pt ?? now - 16)), l = d.leaf;
-        d.px = q.x; d.pt = now;
-        const rough = clamp((fast - 0.022) * 16, 0, 1);
-        if (rough > l.crush + 0.15) { if (rough > 0.45) this.sound.crunch(rough); }
-        l.crush = clamp(Math.max(l.crush, l.crush + (rough - l.crush) * 0.35), 0, 1);
-        l.worn = Math.max(l.worn || 0, l.crush * 0.30);
-        if (l.crush > 0.62) l.ear = Math.max(l.ear, (l.crush - 0.62) * 1.5);
-      }
-      d.to = d.next ? d.k : 1 - d.k;
+      const to = d.next ? d.k : 1 - d.k;
+      if (d.leaf.cover) this.bend(d.leaf, to); else d.leaf.sheet?.hold(to);
       this.wake(0.3);
     });
     const end = async e => {
@@ -423,10 +459,15 @@ export class Book {
         const done = d.k > 0.22 && e.type === 'pointerup', l = d.leaf, to = done === d.next ? 1 : 0;
         this.turning = true;
         if (done) { this.at += d.next ? 1 : -1; this.focus = d.next ? 0 : 1; this.look(); this.tell(); }
-        const o = { t: l.t };
-        await gsap.to(o, { t: to, duration: this.reduced ? 0.01 : 0.28 + 0.55 * Math.abs(to - l.t), ease: 'power1.inOut', onUpdate: () => { this.sway(l, o.t, false); this.wake(0.2); } });
-        this.settle(l);
-        if (l.cover) this.sound.clunk();
+        if (l.cover) {
+          const o = this.cover = { t: l.t };
+          await gsap.to(o, { t: to, duration: this.reduced ? 0.01 : 0.28 + 0.55 * Math.abs(to - l.t), ease: 'power1.inOut', onUpdate: () => { this.bend(l, o.t); this.wake(0.2); } });
+          this.sound.clunk();
+        } else {
+          if (done) this.sound.page('turn');
+          await this.fall(l, to);
+        }
+        if (this.leaving) return;
         this.turning = false;
         return;
       }

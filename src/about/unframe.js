@@ -1,5 +1,6 @@
 import gsap from 'gsap';
-import { h, reduced } from '../lib/dom.js';
+import { h } from '../lib/dom.js';
+import { Cord, HANG } from './cord.js';
 
 const T = `${import.meta.env.BASE_URL}tex/`;
 /* Where things are in the 1320 x 1080 pictures of the frame, in percent. */
@@ -8,10 +9,21 @@ const PICTURE = pct(280, 486, 1040, 884), BOARD = pct(222, 428, 1098, 942);
 const PIVOT = [0.5, 0.634]; // the middle of the wooden part, without the string
 const CLIPS = [[430, 428, 90], [890, 428, 90], [430, 942, -90], [890, 942, -90]]; // on the wood, pointing over the board
 
+/* What the hand does with the middle of the string at one moment of the scene. The same moments serve both ways,
+   so on the way back the string is thrown over the frame again and lifted onto its nail. */
+const mix = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
+function hand(t, home) {
+  if (t < 0.2) return HANG;
+  if (home && t < 1.3) return [HANG[0], mix(HANG[1], 500, (t - 0.22) / 1.0)];
+  if (t > 2.24 && t <= 2.6) return [660 + 60 * Math.sin((t - 2.24) * 8), mix(510, 168, (t - 2.24) / 0.34)];
+  if (home && t > 2.6 && t < 2.9) return [660, mix(168, 470, (t - 2.6) / 0.3)];
+  return null;
+}
+
 /** The frame leaves its nail, is turned over, opened from behind, and the letter that was folded up inside is opened.
-    Everything is ordinary elements in 3D, so the letter that unfolds is the same text that is read afterwards. */
-export function unframe({ layer, page, from, sign, text, sound, off }) {
-  if (reduced()) { off(); return { done: Promise.resolve(), stop() {} }; }
+    Everything is ordinary elements in 3D, so the letter that unfolds is the same text that is read afterwards.
+    With `open` the scene starts at its end. back() plays it the other way round, from wherever it is. */
+export function unframe({ layer, page, from, sign, text, sound, off, open = false }) {
   const vw = layer.clientWidth, vh = layer.clientHeight;
   const W = Math.min(vw * 1.08, vh * 1.18, 1040), H = (W * 1080) / 1320;
 
@@ -19,14 +31,15 @@ export function unframe({ layer, page, from, sign, text, sound, off }) {
   const at = (e, box) => { Object.assign(e.style, box); return e; };
   const board = at(h('div', { class: 'board' }, h('span', {}, text.label)), BOARD);
   const clips = CLIPS.map(([x, y, r]) => at(h('img', { class: 'turn', src: `${T}turnbutton.webp`, alt: '' }), { left: `${x / 13.2}%`, top: `${y / 10.8}%`, transform: `rotate(${r}deg)` }));
-  const front = face('front', at(sign, PICTURE), h('img', { src: `${T}frame-front.webp`, alt: '' }));
+  const cord = new Cord(W);
+  const front = face('front', cord.front, at(sign, PICTURE), h('img', { src: `${T}frame-front.webp`, alt: '' }));
   const packed = h('div', { class: 'packed' }, h('span', {}, text.back)), inside = at(h('div', { class: 'inside' }, packed), BOARD);
-  const back = face('back', inside, h('img', { src: `${T}frame-back.webp`, alt: '' }), board, clips);
+  const back = face('back', inside, h('img', { src: `${T}frame-back.webp`, alt: '' }), board, clips, cord.back);
   const body = h('div', { class: 'body' }, front, back), rig = h('div', { class: 'rig' }, body);
   Object.assign(body.style, { width: `${W}px`, height: `${H}px`, left: `${vw / 2 - W * PIVOT[0]}px`, top: `${vh / 2 - H * PIVOT[1]}px`, transformOrigin: `${PIVOT[0] * 100}% ${PIVOT[1] * 100}%` });
 
   // the letter in three parts, each a window on the same page
-  const r = page.getBoundingClientRect(), top = page.offsetTop, P = Math.ceil(Math.min(page.offsetHeight, vh - top + 6) / 3);
+  const top = page.offsetTop, P = Math.ceil(Math.min(page.offsetHeight, vh - top + 6) / 3);
   const slice = i => {
     const copy = page.cloneNode(true), from = page.querySelectorAll('canvas');
     copy.querySelectorAll('canvas').forEach((c, k) => { const g = c.getContext('2d'); g.drawImage(from[k], 0, 0); });
@@ -49,8 +62,8 @@ export function unframe({ layer, page, from, sign, text, sound, off }) {
   const shade = parts.map(p => p.querySelector('.shade'));
   gsap.set([shade[0], shade[2]], { opacity: 0.75 });
 
-  const tl = gsap.timeline();
-  tl.call(() => { off(); sound.click(); }, null, 0.02)
+  const tl = gsap.timeline({ paused: true });
+  tl.call(() => { if (!tl.reversed()) off(); sound.click(); }, null, 0.02)
     // off the nail: up first, then towards the reader
     .to(body, { y: py - 16, rotation: -1.6, duration: 0.24, ease: 'power2.out' }, 0.02)
     .to(body, { x: 0, y: 0, scale: 1, duration: 0.85, ease: 'power3.inOut' }, 0.2)
@@ -81,10 +94,38 @@ export function unframe({ layer, page, from, sign, text, sound, off }) {
     .to(parts[2], { keyframes: [{ rotationX: 8, duration: 0.16 }, { rotationX: 0, duration: 0.26 }], ease: 'sine.inOut' }, 5.86);
 
   page.style.setProperty('--fold', `${P}px`);
-  const hurry = () => tl.timeScale(3.2);
+  let opened, home, last = 0, rushed = false;
+  const done = new Promise(res => { opened = res; }), closed = new Promise(res => { home = res; });
+  const string = (time, delta) => {
+    const t = tl.time();
+    if (t < 4.9) cord.tick(Math.min(0.05, delta / 1000), hand(t, tl.reversed()) && { to: hand(t, tl.reversed()) }, t > 1.825, t > 2.6);
+    // the room gets light again while the frame travels back to the wall
+    if (tl.reversed() && t < 1.15 && last >= 1.15) {
+      layer.classList.remove('on');
+      if (!rushed) gsap.to(tl, { timeScale: -1.35, duration: 0.35, overwrite: true }); // hanging it up takes care
+    }
+    last = t;
+  };
+  const clear = () => { gsap.ticker.remove(string); rig.remove(); };
+  gsap.ticker.add(string);
+  tl.eventCallback('onComplete', () => { layer.classList.add('read'); opened(); gsap.delayedCall(0.12, () => { if (!tl.reversed()) clear(); }); });
+  tl.eventCallback('onReverseComplete', () => home(clear));
+  // a negative speed is the way back
+  const hurry = () => { rushed = true; gsap.to(tl, { timeScale: tl.reversed() ? -4.5 : 4.5, duration: 0.2, overwrite: true }); };
   rig.addEventListener('pointerdown', hurry);
-  let finish;
-  const done = new Promise(res => { finish = res; });
-  tl.eventCallback('onComplete', () => { layer.classList.add('read'); finish(); gsap.delayedCall(0.12, () => rig.remove()); });
-  return { done, stop() { tl.kill(); gsap.to(rig, { opacity: 0, duration: 0.25, onComplete: () => rig.remove() }); finish(); } };
+  if (open) { tl.progress(1, true); cord.settle(); last = tl.time(); } else tl.play();
+  return {
+    done, hurry,
+    /** Everything back to where it was. Resolves with a function that takes the last picture away. */
+    back() {
+      layer.classList.remove('read');
+      last = Math.max(last, 1.16);
+      rushed = false;
+      gsap.killTweensOf(tl);
+      tl.play().timeScale(-1.5);
+      gsap.to(tl, { timeScale: -2.3, duration: 0.7, ease: 'power1.in' });
+      opened();
+      return closed;
+    },
+  };
 }
