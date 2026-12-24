@@ -6,6 +6,7 @@ const PITCH = 3.62;  // from one row of strings to the next
 const SLOT = 2.2;    // room one print needs on a string
 const ENDS = 0.75;   // bare string at both nails together
 const SAG = 0.95;    // how far a full string hangs down
+const HEAD = 58;     // css pixels above the first string for the name of the meetup
 
 /* Small steady "randomness", so the wall looks hand-made but never jumps between visits. */
 export const jitter = (i, k = 1) => { const v = Math.sin((i + 1) * 12.9898 * k) * 43758.5453; return v - Math.floor(v); };
@@ -49,7 +50,8 @@ function arrange(n, w, h, across, phone) {
   const unit = Math.min(w / (long(across) + side * 2 + (phone ? 0 : 0.6)), widest / PRINT.w);
   const vw = w / unit, room = vw - side * 2;
 
-  const corner = phone ? Math.min(vw * 0.46, 3.6) : Math.min(vw * 0.235, 330 / unit);
+  // on a phone the album and the frame stay small: the name of the meetup stands between them
+  const corner = phone ? Math.min(vw * 0.31, 2.5) : Math.min(vw * 0.235, 330 / unit);
   const cornerH = corner * 0.86;
   const ropes = [];
   let cap = 0, y;
@@ -62,9 +64,9 @@ function arrange(n, w, h, across, phone) {
   // the first string hangs between the two corner objects when there is room for at least two prints
   const between = phone ? 0 : Math.floor((vw - corner * 2 - 0.7 - ENDS) / SLOT);
   if (between >= 2 && n > Math.max(3, between)) {
-    const x = vw / 2 - corner - 0.35;
-    add(-x, x, 0.82, between, 0);
-    y = Math.max(0.92 + PITCH, cornerH + 1.0);
+    const x = vw / 2 - corner - 0.35, top = 0.82 + HEAD / unit;
+    add(-x, x, top, between, 0);
+    y = Math.max(top + 0.1 + PITCH, cornerH + 1.0);
   } else y = cornerH + (phone ? 1.25 : 1.05);
 
   const most = Math.max(1, Math.floor((room - ENDS) / SLOT + 0.001)), rows = phone || most < 5 ? ROWS.narrow : ROWS.wide;
@@ -113,19 +115,20 @@ export const covered = r => [r.a[0] - 0.35, r.b[0] + 0.35, Math.max(r.a[1], r.b[
 export const STICKERS = [['tv', 1.75], ['star', 1.6], ['camera', 1.7], ['flower', 1.95], ['stamp', 1.35], ['tape', 1.6], ['tea', 1.5], ['ticket', 1.7], ['hello', 1.3], ['crayon', 1.45]];
 export function decorate(L) {
   const { vw, full, corner, cornerH, ropes, phone } = L, out = [], half = vw / 2;
+  if (phone) return out; // no room to spare: the people are what should be seen there
   const taken = ropes.map(covered);
-  taken.push([-half, -half + corner + 0.3, 1, -cornerH - 0.75], [half - corner - 0.3, half, 1, -cornerH - 0.75]);
-  const free = (x, y, r) => x - r > -half + 0.1 && x + r < half - 0.1 && y + r < -0.15 && y - r > -full + (phone ? 1.6 : 1.3)
+  taken.push([-half, -half + corner + 0.3, 1, -cornerH - 0.75], [half - corner - 0.3, half, 1, -cornerH - 0.75], [-2.4, 2.4, 1, -1.1]);
+  const free = (x, y, r) => x - r > -half + 0.1 && x + r < half - 0.1 && y + r < -0.15 && y - r > -full + 1.3
     && taken.every(([l, rr, t, b]) => x + r < l || x - r > rr || y - r > t || y + r < b);
-  const most = Math.min(STICKERS.length, Math.max(2, Math.round((full * vw) / (phone ? 40 : 46))));
+  const most = Math.min(STICKERS.length, Math.max(2, Math.round((full * vw) / 46)));
   // full size first; where people have taken the space, smaller ones still fit between the strings
   for (const scale of [1, 0.74]) for (let i = 0; i < STICKERS.length && out.length < most; i++) {
-    const [name, base] = STICKERS[i], size = base * scale * (phone ? 0.76 : 1), r = size * 0.52;
+    const [name, base] = STICKERS[i], size = base * scale, r = size * 0.52;
     if (out.some(o => o.name === name)) continue;
     for (let k = 0; k < 90; k++) {
       const x = (jitter(i * 97 + k, 3.1) - 0.5) * vw, y = -jitter(i * 53 + k, 5.7) * full;
       // keep them apart, so one is seen at a time
-      if (!free(x, y, r) || out.some(o => Math.hypot(o.x - x, o.y - y) < (phone ? 4.4 : 5.2))) continue;
+      if (!free(x, y, r) || out.some(o => Math.hypot(o.x - x, o.y - y) < 5.2)) continue;
       out.push({ name, x, y, size, turn: (jitter(i, 9.3) - 0.5) * 0.5 });
       break;
     }

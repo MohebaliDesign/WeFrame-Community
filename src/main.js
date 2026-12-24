@@ -61,18 +61,25 @@ async function openJoin() {
   try { await join.open(me && guests.some(g => g.id === me.id) ? me : null); } catch { mine.set(null); me = null; await join.open(null); }
 }
 
-/* Newest guests hang last, and one empty place waits after them. */
+const FEW = 8; // below this a number says "nearly nobody", so the newest name is shown instead
+/* Newest guests hang last. My own print, or the empty one that waits for me, is always the second on the first string. */
 async function hang() {
   const moved = moves.all(), here = me && guests.some(g => g.id === me.id);
   const prints = guests.map((g, i) => ({ id: g.id, rev: g.rev || 0, name: `${g.first} ${g.last}`, words: g.words, tone: g.tone, photo: g.photo, seed: g.seed ?? i, moves: moved[g.id] || 0, data: { ...g, mine: here && g.id === me.id } }));
-  if (!here) prints.push({ id: 'empty', rev: 0, name: t.emptyName, words: [], seed: 77, empty: { hint: t.emptyHint } });
+  const own = here ? prints.splice(prints.findIndex(p => p.id === me.id), 1)[0] : { id: 'empty', rev: 0, name: t.emptyName, words: [], seed: 77, empty: { hint: t.emptyAsk } };
+  prints.splice(Math.min(1, prints.length), 0, own);
   await wall.setGuests(prints);
   people.fill(wall.prints);
-  $('#people-btn').textContent = t.people(fa.digits(guests.length));
+  const last = guests[guests.length - 1], some = guests.length >= FEW;
+  $('#people-btn').textContent = some ? t.peopleCount(fa.digits(guests.length)) : t.people;
+  $('#people-btn').classList.toggle('paper', !here);
   $('#join-btn').textContent = here ? t.mine : t.join;
+  $('#join-btn').classList.toggle('paper', !!here);
+  $('#newest').textContent = !some && last && last.id !== me?.id ? t.newest(last.first) : '';
 }
 
 function controls() {
+  $('#meetup b').textContent = t.title; $('#meetup span').textContent = t.when;
   $('#album-btn .tag').textContent = t.album; $('#about-btn .tag').textContent = t.about;
   $('#album-btn').onclick = () => album.open();
   $('#about-btn').onclick = () => about.open();
@@ -85,7 +92,7 @@ function controls() {
 function hint() {
   if (localStorage.getItem('wf-hint')) return;
   const e = $('#hint');
-  e.textContent = matchMedia('(pointer: coarse)').matches ? t.hint.touch : t.hint.mouse;
+  e.textContent = t.hint;
   setTimeout(() => e.classList.add('on'), 1500);
   const off = () => { e.classList.remove('on'); try { localStorage.setItem('wf-hint', '1'); } catch { /* private window */ } removeEventListener('pointerup', off); };
   setTimeout(() => addEventListener('pointerup', off), 1500);
