@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { plan, decorate, PRINT } from './layout.js';
 import { load, tex, setPaper, drawPrint, drawSign, PW, PH } from './textures.js';
-import { flatVert, flatFrag, blobFrag, wallVert, wallFrag, ropeVert } from './shaders.js';
+import { flatVert, flatFrag, blobFrag, wallVert, wallFrag, ropeVert, dimFrag } from './shaders.js';
 import { Rope, KNOTS } from './rope.js';
 import { Print } from './print.js';
 import { Falling } from './clips.js';
@@ -20,6 +20,7 @@ export class Wall {
     this.ropes = []; this.prints = [];
     this.top = 100; this.awake = 0; this.hold = null; this.slow = 0;
     this.look = { x: 0, y: 0, tx: 0, ty: 0 };
+    this.focus = { x: 0, y: 0, k: 1, dim: 0 }; // a step closer to one print, and how dark the rest is
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.calm = this.reduced;
   }
@@ -50,6 +51,7 @@ export class Wall {
     this.ground.renderOrder = -10;
     this.scene.add(this.ground);
     this.flat = flat; this.blob = blob;
+    this.dark = this.sprite(flat(null, { fragmentShader: dimFrag, uniforms: { uAlpha: { value: 0 } } }), 1, 1, 10.9);
     this.falling = new Falling(this);
     this.stickers = new Map();
     this.album = this.sprite(flat(tex(img.album)), 1, 1, 0.5);
@@ -130,20 +132,21 @@ export class Wall {
     this.wake(0.2);
   }
 
-  /** guests: [{ id, name, words, tone, photo, seed, moves, empty? }]. Existing prints stay as they are. */
+  /** guests: [{ id, slot?, name, words, tone, photo, seed, moves, empty? }]. A print that is there already stays where it
+      is and is only painted anew. `slot` is a place that keeps its print while the person in it changes. */
   async setGuests(guests) {
-    const keep = new Map(this.prints.map(p => [p.guest.id, p])), scale = innerWidth < 720 ? 0.75 : 1;
-    const pics = await Promise.all(guests.map(g => (keep.has(g.id) && keep.get(g.id).guest.rev === g.rev) || !g.photo ? null : load(g.photo).catch(() => null)));
+    const key = g => g.slot || g.id, keep = new Map(this.prints.map(p => [key(p.guest), p])), scale = innerWidth < 720 ? 0.75 : 1;
+    const pics = await Promise.all(guests.map(g => keep.get(key(g))?.guest.rev === g.rev || !g.photo ? null : load(g.photo).catch(() => null)));
     const next = guests.map((g, i) => {
-      const old = keep.get(g.id);
-      if (old && old.guest.rev === g.rev) { keep.delete(g.id); old.i = i; old.guest = g; return old; }
-      const q = new Print(this, g, tex(drawPrint({ name: g.name, words: g.words, tone: g.tone, seed: g.seed, picture: pics[i], empty: g.empty, scale })), i);
+      const old = keep.get(key(g)), draw = () => drawPrint({ name: g.name, words: g.words, tone: g.tone, seed: g.seed, picture: pics[i], empty: g.empty, scale: g.slot ? 1 : scale });
+      if (old) { if (old.guest.rev !== g.rev) old.paint(draw()); keep.delete(key(g)); old.i = i; old.guest = g; return old; }
+      const q = new Print(this, g, tex(draw()), i);
       q.fresh = this.prints.length > 0 && !g.empty; // someone who joins while we look is clipped on before our eyes
       return q;
     });
     keep.forEach(p => { p.rope = null; p.dispose(); });
+    if (next.length !== this.prints.length || next.some((p, i) => p !== this.prints[i])) this.planKey = null;
     this.prints = next;
-    this.planKey = null;
     this.resize();
   }
 
@@ -169,7 +172,7 @@ export class Wall {
     this.frame.position.set(L.vw / 2 - a * 0.52 - m, -a * 0.425 + (L.phone ? 0.02 : 0.10), 0.02);
     this.ui.place('album', this.box(this.album, 0.17, 0.16)); this.ui.place('about', this.box(this.frame, 0.12, 0.10));
 
-    const key = L.ropes.map(r => r.count).join() + L.ropes.map(r => r.cap).join() + L.phone + this.prints.map(p => p.guest.id).join();
+    const key = L.ropes.map(r => r.count).join() + L.ropes.map(r => r.cap).join() + L.phone + this.prints.map(p => p.guest.slot || p.guest.id).join();
     if (key !== this.planKey) {
       this.planKey = key;
       this.ropes.forEach(r => r.dispose());
@@ -233,10 +236,14 @@ export class Wall {
     if (e > 0.035) this.awake = Math.max(this.awake, 0.25);
   }
   draw(dt = 0) {
-    const y = this.eyeY, { x: lx, y: ly } = this.look, u = this.ground.material.uniforms;
+    const f = this.focus, y = this.eyeY + f.y, { x: lx, y: ly } = this.look, u = this.ground.material.uniforms, s = this.unit * f.k;
     // stepping a little to the side shows that things hang in front of the wall
-    this.cam.position.set(lx, y + ly, this.D);
-    this.cam.setViewOffset(innerWidth, innerHeight, (lx * this.unit), (-ly * this.unit), innerWidth, innerHeight);
+    this.cam.position.set(f.x + lx, y + ly, this.D);
+    this.cam.zoom = f.k;
+    this.cam.setViewOffset(innerWidth, innerHeight, lx * s, -ly * s, innerWidth, innerHeight);
+    this.dark.visible = f.dim > 0.002;
+    this.dark.material.uniforms.uAlpha.value = f.dim;
+    this.dark.position.set(f.x + lx, y + ly, 0); this.dark.scale.set(this.vw * 1.3, this.vh * 1.3, 1);
     this.mats.eye.value.set(0, y, this.D);
     u.uCentre.value.set(0, y); u.uHalf.value.set(this.vw / 2, this.vh / 2);
     u.uTime.value += dt;
@@ -244,6 +251,7 @@ export class Wall {
     this.ropes.forEach(r => r.draw());
     this.prints.forEach(p => { p.draw(); if (!p.fly) p.o.visible = p.y > lo && p.y < hi; });
     this.r.render(this.scene, this.cam);
+    this.ondraw?.();
   }
   camHome() { this.look.tx = this.look.ty = 0; }
   gust() {

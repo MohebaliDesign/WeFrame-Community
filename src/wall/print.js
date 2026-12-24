@@ -4,6 +4,7 @@ import { printVert, printFrag, shadowVert, shadowFrag } from './shaders.js';
 import { PRINT, jitter } from './layout.js';
 import { Z } from './rope.js';
 import { tape, clipOn, holder } from './clips.js';
+import { tex, drawTag } from './textures.js';
 
 const { w: W, h: H } = PRINT;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -15,7 +16,7 @@ const under = new THREE.PlaneGeometry(W, H, 10, 12).translate(0, -H / 2, 0);
 export class Print {
   constructor(wall, guest, image, i) {
     this.wall = wall; this.guest = guest; this.i = i;
-    Object.assign(this, { x: 0, y: 0, a: 0, va: 0, b: 0, vb: 0, u: 0.5, up: 0, vx: 0, vy: 0, tx: 0, ty: 0, jx: 0, jy: 0, busy: false, rope: null, stuck: false, fly: false });
+    Object.assign(this, { x: 0, y: 0, a: 0, va: 0, b: 0, vb: 0, u: 0.5, up: 0, vx: 0, vy: 0, tx: 0, ty: 0, jx: 0, jy: 0, busy: false, rope: null, stuck: false, fly: false, still: false });
     const s = this.seed = guest.seed ?? i, r = k => jitter(s, k);
     this.rest = (r(4.1) - 0.5) * 0.075;
     this.z = Z + 0.012 + (i % 7) * 0.006;
@@ -28,7 +29,7 @@ export class Print {
     const turn = r(8.8) * 6.283;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: printVert, fragmentShader: printFrag, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { ...this.fold, uMap: { value: image }, uBack: M.back, uCrumple: M.crumple, uEye: M.eye, uGloss: { value: 0.8 + r(9.1) * 0.7 }, uBright: { value: 1 }, uSeed: { value: new THREE.Vector4(r(1.3), r(1.7), Math.cos(turn), Math.sin(turn)) } },
+      uniforms: { ...this.fold, uMap: { value: image }, uBack: { value: M.back.value }, uDev: { value: 1 }, uCrumple: M.crumple, uEye: M.eye, uGloss: { value: 0.8 + r(9.1) * 0.7 }, uBright: { value: 1 }, uSeed: { value: new THREE.Vector4(r(1.3), r(1.7), Math.cos(turn), Math.sin(turn)) } },
     });
     this.o = new THREE.Group();
     this.k = new THREE.Group();
@@ -72,7 +73,7 @@ export class Print {
     });
   }
 
-  dispose() { this.wall.scene.remove(this.o); this.mat.uniforms.uMap.value.dispose(); this.mat.dispose(); this.shade.material.dispose(); this.tape?.userData.drop(); }
+  dispose() { this.tag(null); this.wall.scene.remove(this.o); this.mat.uniforms.uMap.value.dispose(); this.mat.dispose(); this.shade.material.dispose(); this.tape?.userData.drop(); }
 
   /** Every move crumples the paper a little more, but only at the top, where it was held: hardly at the second one,
       plainly from the fourth, and never further than that. The picture stays clean. */
@@ -89,6 +90,7 @@ export class Print {
     const o = 2 + this.rank * 0.001, lifted = this.up > 0.02;
     this.sheet.renderOrder = o;
     this.shade.renderOrder = lifted ? o - 0.0002 : 0.3;
+    if (this.label) this.label.renderOrder = o + 0.0006;
     if (this.tape) { this.tape.userData.m.renderOrder = o + 0.0004; this.tape.userData.s.renderOrder = o + 0.0002; }
     this.pins.forEach(p => { p.peg.renderOrder = o + 0.0004; p.sh.renderOrder = lifted ? o - 0.0003 : 0.2; });
   }
@@ -230,6 +232,7 @@ export class Print {
       this.pv = v;
       if (Math.abs(push) > 4e-4) e = 1;
     } else if (this.stuck) { rest = this.sa; drag = 14; }
+    if (this.still) { rest = 0; stiff = 130; drag = 13; ax = 0; } // someone is writing on it
     this.va += (-stiff * (this.a - rest) - drag * this.va + (held ? 0.42 : -0.35) * ax) * dt;
     this.a = clamp(this.a + this.va * dt, -1.15, 1.15);
     this.vb += (-90 * this.b - 5.2 * this.vb + Math.abs(this.va) * 3) * dt;
@@ -247,11 +250,33 @@ export class Print {
     this.shade.material.uniforms.uOpacity.value = 1 - 0.28 * this.up;
   }
 
+  /** Where it has to be in the room to cover this rectangle of the screen. */
+  spot(rect) {
+    const { wall } = this, s = (H * wall.unit) / rect.height;
+    const cx = (rect.x + rect.width / 2) / innerWidth - 0.5, cy = 0.5 - (rect.y + rect.height / 2) / innerHeight;
+    return { x: cx * wall.vw * s, y: wall.eyeY + cy * wall.vh * s + H / 2, z: wall.D * (1 - s) };
+  }
+  /** Other words or another photo on the same sheet. */
+  paint(canvas) {
+    const u = this.mat.uniforms.uMap, old = u.value;
+    if (old.image === canvas) old.needsUpdate = true;
+    else { u.value = tex(canvas); old.dispose(); }
+    this.wall.wake(0.1);
+  }
+  /** A paper label at its lower edge, or none. */
+  tag(text) {
+    if (this.label) { this.o.remove(this.label); this.label.material.uniforms.uMap.value.dispose(); this.label.material.dispose(); this.label = null; }
+    if (!text) return;
+    const { wall } = this, c = drawTag(text), k = 0.0042;
+    this.label = wall.sprite(wall.flat(tex(c)), c.width * k, c.height * k, 3, this.o);
+    this.label.position.set(-0.62, -H - 0.02, 0.14);
+    this.label.rotation.z = 0.09;
+    this.order();
+  }
+
   /** Off the string, turned over, and laid exactly on the page's paper sheet. */
   async show(rect) {
-    const { wall, o } = this, k = rect.height / wall.unit / H, z = wall.D * (1 - 1 / k), s = 1 / k;
-    const cx = (rect.x + rect.width / 2) / innerWidth - 0.5, cy = 0.5 - (rect.y + rect.height / 2) / innerHeight;
-    const T = wall.reduced ? 0.01 : 0.95, y0 = wall.eyeY;
+    const { wall, o } = this, at = this.spot(rect), T = wall.reduced ? 0.01 : 0.95;
     this.fly = true; this.busy = true;
     this.back = { p: o.position.clone(), r: o.rotation.z };
     this.order(9000);
@@ -261,7 +286,7 @@ export class Print {
     tl.to(this.shade.material.uniforms.uOpacity, { value: 0, duration: T * 0.5 }, 0)
       .to(this.fold.uFlat, { value: 1, duration: T * 0.7, ease: 'power1.inOut' }, T * 0.3)
       .to(this.fold.uSwing, { keyframes: [{ value: 0.5, duration: T * 0.35, ease: 'power2.out' }, { value: 0, duration: T * 0.6, ease: 'power2.inOut' }] }, 0)
-      .to(o.position, { x: cx * wall.vw * s, y: y0 + cy * wall.vh * s + H / 2, z, duration: T, ease: 'power3.inOut' }, 0)
+      .to(o.position, { ...at, duration: T, ease: 'power3.inOut' }, 0)
       .to(o.rotation, { z: 0, duration: T * 0.8, ease: 'power2.inOut' }, 0)
       .to(this.k.rotation, { y: Math.PI, duration: T * 0.82, ease: 'power2.inOut' }, T * 0.16)
       .to(this.k.scale, { x: (rect.width / rect.height) * (H / W), duration: T * 0.4, ease: 'power1.inOut' }, T * 0.56);

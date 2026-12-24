@@ -12,22 +12,25 @@ export function layer(id, label) {
   const L = { el, stage, close, onclose: null, onkey: null };
   close.addEventListener('click', () => hide(L));
   el.addEventListener('pointerdown', e => { L.away = e.target === el || e.target === stage; });
-  el.addEventListener('click', e => { if (L.away && (e.target === el || e.target === stage)) hide(L); });
+  // `held`: a tap beside it must not close it, because something is half done
+  el.addEventListener('click', e => { if (L.away && !L.held && (e.target === el || e.target === stage)) hide(L); });
   $('#layers').append(el);
   return L;
 }
 
-export async function show(L, { focus } = {}) {
+/** `now` gets the focus before anything is waited for: a phone opens its keyboard only inside the tap itself. */
+export async function show(L, { focus, now } = {}) {
   if (open) await hide(open);
   L.from = document.activeElement;
   open = L;
   L.el.hidden = false;
   L.el.scrollTop = 0;
+  now?.focus({ preventScroll: true });
   $('#app').inert = true;
   document.documentElement.classList.add('lock');
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   L.el.classList.add('on');
-  (focus || L.close).focus({ preventScroll: true });
+  if (!now) (focus || L.close).focus({ preventScroll: true });
 }
 
 export function hide(L = open) {

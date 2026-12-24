@@ -10,7 +10,7 @@ const file = n => (n ? `/api/media?f=${n}` : null);
 const seed = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
 export const FILE = /^[a-z]+-[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
-/** What visitors see. The key of a print never leaves the server. */
+/** What visitors see. The key of a print never leaves the server, and who comes for the first time is for the host only. */
 const open = r => ({
   id: r.id, rev: Date.parse(r.updated_at || r.created_at), seed: seed(r.id), first: r.first, last: r.last, words: r.words, opener: r.opener, bio: r.bio, city: r.city, weekend: r.weekend, likes: r.likes, link: r.link,
   tone: r.tone, tape: r.tape, photo: file(r.photo), song: r.song ? { url: r.song, title: r.song_title || 'یه آهنگ از اسپاتیفای', cover: file(r.song_cover) } : null,
@@ -59,7 +59,7 @@ async function own(id, token) {
 }
 export async function readMine(id, token) {
   const r = await own(id, token), o = open(r);
-  return { guest: { ...o, song: r.song }, song: o.song };
+  return { guest: { ...o, song: r.song, newcomer: r.newcomer ?? null }, song: o.song };
 }
 export async function editGuest(id, token, body) {
   const s = getStore(), old = await own(id, token), g = cleanGuest(body), row = { ...g, updated_at: new Date().toISOString() }, drop = [];
@@ -74,6 +74,7 @@ export const removeGuest = async (id, token) => takeDown(await own(id, token));
 
 /* ---- For the host only ---- */
 export const host = {
+  async read() { const [w, all] = await Promise.all([readWall(), getStore().guests()]), first = new Set(all.filter(r => r.newcomer).map(r => r.id)); return { ...w, guests: w.guests.map(g => ({ ...g, newcomer: first.has(g.id) })) }; },
   async removeGuest(id) { const r = await getStore().guest(id); return r ? takeDown(r) : {}; },
   async addShot(b) {
     const s = getStore(), all = await s.album(), row = await s.addShot({ photo: await keep('album', b.photo), caption: line(b.caption, 120), place: all.length ? all[all.length - 1].place + 1 : 1, sign: false });

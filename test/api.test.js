@@ -12,7 +12,7 @@ import { fileStore } from '../server/file-store.js';
 const root = new URL('..', import.meta.url).pathname, KEY = 'a-long-host-key';
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 let dir, server, base, ip = 1;
-const guest = o => ({ first: 'نیلوفر', last: 'آذری', words: ['رکاب‌زن', 'گم‌شو', 'شکمو'], photo: PNG, ...o });
+const guest = o => ({ first: 'نیلوفر', last: 'آذری', words: ['رکاب‌زن', 'گم‌شو', 'شکمو'], weekend: ['کوه'], opener: 'ازم بپرس کدوم قله رو نصفه ول کردم.', photo: PNG, ...o });
 const call = async (path, { method = 'GET', body, headers = {}, raw } = {}) => {
   const r = await fetch(`${base}/${path}`, { method, headers: { 'x-real-ip': String(ip), 'content-type': 'application/json', ...headers }, body: raw ?? (body && JSON.stringify(body)) });
   return { status: r.status, headers: r.headers, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) };
@@ -50,10 +50,14 @@ test('a guest hangs a print and everyone sees it, without its secrets', async ()
   for (const src of [g.photo, g.song.cover]) { const p = await call(src.replace('/api/', '')); assert.equal(p.status, 200); assert.equal(p.headers.get('content-type'), 'image/png'); }
 });
 test('what is missing or wrong is refused', async () => {
-  const bad = { name: { first: ' ' }, words: { words: ['یک', 'دو'] }, photo: { photo: 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAA' }, link: { link: 'javascript:alert(1)' }, song: { song: 'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC' }, body: { website: 'spam' } };
+  const bad = { name: { first: ' ' }, words: { words: [' '] }, weekend: { weekend: [] }, opener: { opener: '  ' }, photo: { photo: 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAA' }, link: { link: 'javascript:alert(1)' }, song: { song: 'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC' }, body: { website: 'spam' } };
   for (const [code, o] of Object.entries(bad)) { const r = await add(o); assert.equal(r.status, 400, code); assert.equal(r.body.error, code); }
   assert.equal((await add({ photo: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' })).status, 400);
   ip++; assert.equal((await call('guests', { method: 'POST', raw: '{oops' })).status, 400);
+});
+test('one word and one pastime are enough, and more than three are cut', async () => {
+  const one = await add({ words: ['شکمو'], weekend: ['کتاب'] }), many = await add({ words: ['یک', 'دو', 'سه', 'چهار'] });
+  assert.deepEqual([one.status, one.body.guest.words, many.body.guest.words], [200, ['شکمو'], ['یک', 'دو', 'سه']]);
 });
 test('a song Spotify does not know is kept, only without its cover', async () => {
   const r = await add({ song: 'https://open.spotify.com/track/1111111111111111111111' });
@@ -72,6 +76,15 @@ test('only the personal link can change or remove a print, and its files go with
   assert.equal((await call(`guests?id=${id}`, { method: 'DELETE', headers: h })).status, 200);
   assert.equal((await files()).length, n - 1);
   assert.equal((await call(`guests?id=${id}`, { headers: h })).status, 404);
+});
+test('who comes for the first time is told to the host and the guest, never to the wall', async () => {
+  const { body: { id, token, guest: shown } } = await add({ newcomer: true }), h = { 'x-edit-token': token };
+  assert.ok(!('newcomer' in shown));
+  const e = await call(`guests?id=${id}`, { method: 'PATCH', headers: h, body: guest({ newcomer: true, photo: undefined }) });
+  assert.ok(!('newcomer' in e.body.guest));
+  assert.ok(!JSON.stringify((await call('wall')).body).includes('newcomer'));
+  assert.equal((await call(`guests?id=${id}`, { headers: h })).body.guest.newcomer, true);
+  ip++; assert.equal((await call('host', { headers: { 'x-host-key': KEY } })).body.guests.find(g => g.id === id).newcomer, true);
 });
 test('the host fills the album and takes prints down, nobody else can', async () => {
   const h = { 'x-host-key': KEY }; ip++;

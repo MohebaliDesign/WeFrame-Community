@@ -4,6 +4,8 @@ import { layer, show, hide } from '../lib/layers.js';
 import { fa } from '../copy/fa.js';
 import { paginate } from './pages.js';
 import { Stereo } from './stereo.js';
+import { TAPES, drawSideB } from '../player/labels.js';
+import { load } from '../wall/textures.js';
 
 /* A print that was taken off the wall and turned over. Its back is the first sheet; the rest is clipped behind it. */
 export class Profile {
@@ -12,11 +14,14 @@ export class Profile {
     const t = fa.profile, L = this.L = layer('guest', '');
     this.pile = h('div', { class: 'pile' });
     this.prev = h('button', { class: 'btn paper', onclick: () => this.turn(-1) }, t.prev);
-    this.next = h('button', { class: 'btn', onclick: () => this.turn(1) }, t.next);
+    this.next = h('button', { class: 'btn paper', onclick: () => this.turn(1) }, t.next);
     this.count = h('span', { role: 'status' });
     this.turns = h('div', { class: 'turns' }, this.prev, this.count, this.next);
     this.stereo = new Stereo(sound);
-    L.stage.append(h('div', { class: 'desk' }, this.pile, this.turns), this.stereo.el);
+    // their song is one quiet line until somebody wants to hear it
+    this.line = h('button', { class: 'tapeline', onclick: () => this.listen() });
+    this.desk = h('div', { class: 'desk' }, this.pile, this.turns, this.line);
+    L.stage.append(this.desk, this.stereo.el);
     L.onclose = () => this.close();
     L.onkey = e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowLeft') this.turn(1); if (e.key === 'ArrowRight') this.turn(-1); };
     this.swipe();
@@ -31,12 +36,12 @@ export class Profile {
     this.print = print;
     this.photo = print.mat.uniforms.uMap.value.image;
     this.L.el.setAttribute('aria-label', `${g.first} ${g.last}`);
-    this.L.el.classList.remove('paper');
+    this.L.el.classList.remove('paper', 'listen');
     this.L.el.hidden = false;
     this.write();
+    this.label(g);
     this.sound.paper();
     const rect = this.pile.getBoundingClientRect(), shown = show(this.L);
-    this.stereo.set(g);
     await Promise.all([print.show(rect), shown]);
     this.L.el.classList.add('paper');
     this.moving = false;
@@ -47,6 +52,8 @@ export class Profile {
     this.stereo.quiet();
     this.sound.paper();
     this.L.el.scrollTop = 0;
+    // beside the radio the sheet lies somewhere else than where it landed
+    if (this.L.el.classList.contains('listen')) Object.assign(this.print.o.position, this.print.spot(this.pile.getBoundingClientRect()));
     this.print.o.visible = true;
     this.wall.wake(0.3);
     await wait(40);
@@ -60,14 +67,13 @@ export class Profile {
     const g = this.guest, t = fa.profile, part = (title, ...c) => h('section', {}, h('h3', {}, title), ...c);
     const mini = h('canvas', { width: this.photo.width, height: this.photo.height, role: 'img', 'aria-label': t.photoOf(`${g.first} ${g.last}`) });
     mini.getContext('2d').drawImage(this.photo, 0, 0);
-    const blocks = [h('header', {}, h('div', { class: 'mini' }, mini, h('i')), h('div', {}, h('h2', {}, `${g.first} ${g.last}`), h('p', { class: 'words' }, g.words.join('، '))))];
+    const blocks = [h('header', {}, h('div', { class: 'mini' }, mini, h('i')), h('div', {}, h('h2', {}, `${g.first} ${g.last}`), h('p', { class: 'words' }, g.words.join('، ')), g.city && h('p', { class: 'words' }, t.city(g.city))))];
     blocks.push(h('section', { class: 'opener' }, h('h3', {}, t.opener), h('p', {}, g.opener || t.noOpener)));
     const both = this.both(g);
     if (both.length) blocks.push(h('section', { class: 'both' }, h('h3', {}, t.both), h('p', {}, both.join('، '))));
     if (g.weekend?.length) blocks.push(part(t.weekend, h('p', {}, g.weekend.join('، '))));
-    if (g.likes?.length) blocks.push(part(t.likes, h('p', {}, g.likes.join('، '))));
     if (g.bio) { const s = part(t.bio, h('div', { class: 'flow' }, g.bio.split(/\n+/).filter(Boolean).map(p => h('p', {}, p)))); s.dataset.flow = 1; blocks.push(s); }
-    if (g.city) blocks.push(part(t.city, h('p', {}, g.city)));
+    if (g.likes?.length) blocks.push(part(t.likes, h('p', {}, g.likes.join('، '))));
     if (g.link) blocks.push(h('p', { class: 'work' }, h('a', { href: g.link, target: '_blank', rel: 'noopener noreferrer nofollow' }, t.link)));
     if (g.mine) blocks.push(h('p', { class: 'work' }, h('button', { class: 'link', onclick: async () => { await hide(this.L); this.onedit(); } }, t.edit)));
     this.pile.replaceChildren();
@@ -78,6 +84,30 @@ export class Profile {
     this.at = 0;
     this.turns.hidden = n < 2;
     this.stack(true);
+  }
+
+  async label(g) {
+    const s = g.song, t = fa.profile;
+    this.line.hidden = !s;
+    if (!s) return;
+    const put = cover => this.line.replaceChildren(drawSideB(g.tape, { title: s.title, by: s.by || '', cover }), h('span', {}, h('b', {}, s.title), h('small', {}, t.listen)));
+    this.line.style.setProperty('--shell', TAPES[g.tape]?.shell || '');
+    put(null);
+    const cover = s.cover && (await load(s.cover).catch(() => null));
+    if (cover && this.guest === g) put(cover);
+  }
+  /** The radio comes out, and the sheet makes room for it. */
+  listen() {
+    if (this.moving) return;
+    const a = this.desk.getBoundingClientRect();
+    this.L.el.classList.add('listen');
+    this.line.hidden = true;
+    const b = this.desk.getBoundingClientRect();
+    this.sound.click();
+    if (!reduced()) gsap.fromTo(this.desk, { x: a.x - b.x }, { x: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' });
+    this.stereo.set(this.guest);
+    this.stereo.main.focus({ preventScroll: true });
+    if (b.bottom > innerHeight * 0.8) this.stereo.el.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' });
   }
 
   /* What the visitor and this guest share, once the visitor has a print of their own here. A ready reason to talk, never a score. */

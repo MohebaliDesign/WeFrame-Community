@@ -3,14 +3,11 @@ import { h, reduced, clamp } from '../lib/dom.js';
 import { layer, hide } from '../lib/layers.js';
 import { fa } from '../copy/fa.js';
 import { Chance } from './chance.js';
+import { STICKER } from './stickers.js';
 
 const plain = s => s.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, ' ').toLowerCase();
+const MANY = 20; // from here on a list is worth searching and sorting
 const SIZE = 168, ROW = 106, tex = n => `${import.meta.env.BASE_URL}tex/${n}.webp`;
-/* The sticker on each index tab. A pastime without one of its own gets the star. */
-const STICKER = {
-  'دوچرخه‌سواری': 'bike', کوه: 'mountain', 'کافه‌گردی': 'coffee', 'بازی رومیزی': 'dice', آشپزی: 'pot', کتاب: 'book',
-  'فیلم و سریال': 'tv', 'ساز زدن': 'guitar', عکاسی: 'camera', گیم: 'gamepad', 'پیاده‌روی': 'shoe', 'خواب عمیق': 'moon',
-};
 const wide = matchMedia('(min-width: 861px)');
 
 /* Everyone in an old phone book, lying open: index tabs stick out at the top, two pages at a time.
@@ -27,9 +24,10 @@ export function buildPeople(open, { sound }) {
   const pages = h('div', { class: 'pages' }, R, F), book = h('div', { class: 'book' }, h('div', { class: 'cover' }, tabs, pages));
   let all = [], found = [], pick = null, by = 'fresh', at = 0, turning = null;
   const chance = new Chance({ sound, pages, turn: d => flip(d, 0.2), people: () => found });
-  L.stage.append(h('div', { class: 'cards' }, h('div', { class: 'top' }, h('h2', {}, t.title, count), h('div', { class: 'holder' }, q), chance.button), book));
+  const cards = h('div', { class: 'cards' }, h('div', { class: 'top' }, h('h2', {}, t.title, count), h('div', { class: 'holder' }, q)), book, chance.button);
+  L.stage.append(cards);
 
-  const per = () => (wide.matches ? clamp(Math.floor((innerHeight - 352) / ROW), 3, 6) : Infinity);
+  const per = () => (wide.matches ? clamp(Math.floor((innerHeight - (all.length < MANY ? 368 : 390)) / ROW), 3, 6) : Infinity);
   const spreads = () => Math.max(1, Math.ceil(found.length / (per() * 2)));
 
   /* What is on the pages now. `d` turns a page first: 1 forward, -1 back. */
@@ -96,10 +94,8 @@ export function buildPeople(open, { sound }) {
     all = prints.filter(p => !p.guest.empty).map((p, i) => {
       const g = p.guest.data, img = h('canvas', { width: SIZE, height: SIZE, 'aria-hidden': 'true' }), src = p.mat.uniforms.uMap.value.image, k = src.width / 512;
       img.getContext('2d').drawImage(src, 38 * k, 42 * k, 436 * k, 436 * k, 0, 0, SIZE, SIZE);
-      // a reason to say hello, already in the book
-      const more = [g.city, g.weekend?.[0]].filter(Boolean).join('، ');
       const go = async () => { L.from = null; await hide(L); open(p); };
-      const li = h('li', {}, h('button', { onclick: go }, h('i', {}, img), h('span', {}, h('b', {}, `${g.first} ${g.last}`), h('small', {}, g.words.join('، ')), more && h('em', {}, more))));
+      const li = h('li', {}, h('button', { onclick: go }, h('i', {}, img), h('span', {}, h('b', {}, `${g.first} ${g.last}`), g.opener ? h('em', {}, g.opener) : h('small', {}, g.words.join('، '))))); // a reason to say hello, already in the book
       return { g, li, i, go, img, text: plain([g.first, g.last, g.words, g.weekend, g.likes, g.city].flat().filter(Boolean).join(' ')) };
     });
     // only things at least two people share make a useful tab
@@ -107,15 +103,14 @@ export function buildPeople(open, { sound }) {
     all.forEach(o => o.g.weekend?.forEach(w => { shared[w] = (shared[w] || 0) + 1; }));
     const top = Object.entries(shared).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([w]) => w);
     pick = null; q.value = ''; at = 0;
-    const list = [null, ...top], rows = list.length > 4 ? 2 : 1; // two rows only on a phone
-    const tab = (k, i) => h('button', { 'data-k': k || undefined, class: rows > 1 && i >= Math.ceil(list.length / 2) ? 'front' : '', onclick: () => {
+    const list = [null, ...top]; // a phone shows the first four
+    const tab = (k, i) => h('button', { 'data-k': k || undefined, onclick: () => {
       if (k === pick) return;
       const d = i > list.indexOf(pick) ? 1 : -1;
       chance.away(); pick = k; at = 0; paint(d);
     } }, h('img', { src: tex(`st-${sticker(k)}`), alt: '', width: 30, height: 30 }), h('span', {}, k || t.all));
     tabs.replaceChildren(...list.map(tab));
-    tabs.style.setProperty('--n', rows > 1 ? Math.ceil(list.length / 2) : 4);
-    book.classList.toggle('single', rows < 2);
+    cards.classList.toggle('few', all.length < MANY);
     chance.button.hidden = all.length < 2;
     sort(); paint();
   };
@@ -123,6 +118,6 @@ export function buildPeople(open, { sound }) {
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { turning?.progress(1); fill(); }, 150); });
   L.onclose = () => { chance.away(true); };
   L.onkey = e => { if (e.target === q || !wide.matches) return; if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); };
-  L.search = q;
+  Object.defineProperty(L, 'search', { get: () => (all.length < MANY ? undefined : q) });
   return L;
 }

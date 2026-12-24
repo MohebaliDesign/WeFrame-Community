@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: #d3cabb; }
 html.lock { overflow: hidden; scrollbar-gutter: stable; background: #2b231d; }
-.lock #bar, .lock #hint, .lock #demo { opacity: 0 !important; transition-delay: 0s; }
+.lock #bar, .lock #hint, .lock #newest, .lock #demo, .joining #meetup, .joining .tag { opacity: 0 !important; transition-delay: 0s; }
 body { margin: 0; font: 400 16px/1.75 var(--body); color: var(--ink); overflow-x: hidden; }
 h1, h2, h3, p, ul, ol, figure, fieldset { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
@@ -16,6 +16,7 @@ button { cursor: pointer; touch-action: manipulation; }
 a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--black); outline-offset: 3px; box-shadow: 0 0 0 3px var(--yellow); }
+h2[tabindex="-1"]:focus-visible { outline: 0; box-shadow: none; } /* a title is only read out, it cannot be pressed */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 #wall { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: 0; transition: opacity .7s; }
@@ -40,6 +41,10 @@ a { color: inherit; }
 .round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .link { background: none; border: 0; padding: 8px 2px; min-height: 44px; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; font-weight: 600; color: var(--brick); }
 
+/* Which meetup this is: written on the plaster, quieter than the people under it. */
+#meetup { position: absolute; top: 17px; inset-inline: 0; margin-inline: auto; width: fit-content; text-align: center; color: #4a3a2b; pointer-events: none; mix-blend-mode: multiply; opacity: 0; transition: opacity .5s .3s; } .ready #meetup { opacity: 1; }
+#meetup b { display: block; font: 400 29px/1.45 var(--hand); } #meetup span { display: block; font-size: 15px; line-height: 1.6; font-weight: 550; color: #5f4c39; }
+
 /* The album and the frame are drawn in the scene; these are their labels and their hit areas. */
 .spot { position: absolute; background: none; border: 0; border-radius: 6px; padding: 0; }
 .tag { position: absolute; top: calc(100% + 6px); inset-inline: 0; margin-inline: auto; width: max-content; max-width: 100%; padding: 3px 13px 2px; background: linear-gradient(#f8f0de, #ebdfc6); border-radius: 3px; box-shadow: 0 1px 2px rgba(50, 28, 10, .35), 0 3px 7px rgba(50, 28, 10, .22); font-weight: 600; font-size: 15px; transition: transform .2s var(--out); }
@@ -55,6 +60,7 @@ a { color: inherit; }
 #mute[aria-pressed="true"] .w { opacity: 0; } #mute[aria-pressed="true"] .x { opacity: 1; }
 #hint, #say { position: fixed; inset-inline: 0; margin-inline: auto; width: fit-content; max-width: min(92vw, 560px); padding: 9px 18px 8px; border-radius: 2px; background: #fffaec url(../../public/tex/paper.webp) 50% 50% / 420px; color: var(--ink); font-weight: 550; box-shadow: 0 1px 2px rgba(40, 20, 5, .5), 0 9px 20px rgba(40, 20, 5, .34); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s var(--out); z-index: 5; }
 #hint, #say { bottom: calc(80px + env(safe-area-inset-bottom)); } #say { z-index: 40; }
+#newest { position: fixed; inset-inline: 0; margin-inline: auto; width: fit-content; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 2px 12px; border-radius: 3px; background: rgba(248, 242, 230, .86); font-size: 15px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .3s; } .ready #newest { opacity: 1; } #newest:empty, body:has(#hint.on, #say.on) #newest, .lock #newest { opacity: 0; }
 #hint.on, #say.on { opacity: 1; transform: none; } body:has(#say.on) #hint { opacity: 0; }
 #fallback { position: relative; max-width: 420px; margin: 22vh auto 0; padding: 24px; text-align: center; display: grid; gap: 16px; justify-items: center; background: var(--paper); border-radius: 4px; box-shadow: var(--lift); }
 
@@ -67,7 +73,9 @@ a { color: inherit; }
 #demo small { font-size: 11px; line-height: 1.4; padding: 2px 7px; border-radius: 2px; background: rgba(248, 240, 222, .92); }
 @media (max-width: 1099px) { #demo { position: relative; inset: auto; margin: -170px auto 100px; justify-content: center; padding-inline: 12px; } }
 @media (max-width: 719px) {
-  .tag { font-size: 13px; padding-inline: 9px; } #album-btn .tag { top: calc(100% + 8px); }
+  .tag { font-size: 12.5px; padding-inline: 7px; max-width: none; inset-inline: -20px; } #album-btn .tag { top: calc(100% + 6px); }
+  #meetup { top: 24px; } #meetup b { font-size: 20px; line-height: 1.4; } #meetup span { font-size: 12.5px; }
+  #mute { background: none; box-shadow: none; color: #4a3a2b; }
   #bar { gap: 9px; } #bar .round { flex: none; } #bar .btn { padding-inline: 18px; font-size: 15px; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
