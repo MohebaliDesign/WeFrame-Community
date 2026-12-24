@@ -35,7 +35,7 @@
 /* What lies on the print. One unit is one unit of the print (512 x 640); hand.js puts it exactly over the paper. */
 .onprint { position: absolute; top: 0; left: 0; width: 512px; height: 640px; transform-origin: 0 0; opacity: 0; pointer-events: none; transition: opacity .16s; } .onprint.on { opacity: 1; transition: opacity .26s .16s; } .leaving .onprint { opacity: 0; transition-duration: .1s; }
 .onprint.on > * { pointer-events: auto; }
-.ask { position: absolute; inset: 42px 38px 162px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; color: #f8eed8; pointer-events: none !important; } .ask strong { font: 400 78px/1.3 var(--hand); } .ask p { font-size: 31px; line-height: 1.6; color: #e4d6b8; }
+.ask { position: absolute; inset: 42px 38px 162px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; color: #f8eed8; pointer-events: none !important; } .ask strong { font: 400 78px/1.3 var(--hand); } .ask p { max-width: 390px; font-size: 28px; line-height: 1.6; text-wrap: balance; color: #e4d6b8; }
 .pen { position: absolute; inset-inline: 30px; height: 100px; display: flex; justify-content: center; font: 400 62px/100px var(--hand); }
 .pen input { flex: none; width: 160px; min-height: 0; height: 100px; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; font: inherit; line-height: 100px; color: #2b241d; text-align: center; caret-color: var(--brick); outline: 0; } .pen input:first-child:not(:last-child) { text-align: center; }
 /* a line to write on, under the part that is asked for */
@@ -52,7 +52,7 @@
 .side .card { top: auto; bottom: 28px; inset-inline: 0; margin-inline: auto; left: 0; width: min(92vw, 560px); padding: 24px 36px 20px; transform: translateY(40px); } .side .card.on { transform: rotate(-.4deg); } .side .card .go { flex-direction: row; } .side .card .go .btn { flex: 1 1 0; width: auto; }
 .met { display: flex; align-items: center; gap: 16px; text-align: start; font-weight: 600; } .met img { width: 64px; height: 64px; object-fit: cover; border: 4px solid #fffef9; border-bottom-width: 10px; box-shadow: 0 1px 3px rgba(50, 28, 8, .45); transform: rotate(-3deg); }
 
-@media (max-height: 700px) { .note { padding-inline: 16px; gap: 6px; } .picks .go, .says-note .go { margin-inline: -16px; padding-inline: 16px; } .picks .chip { min-height: 40px; padding-block: 4px; font-size: 14.5px; } .picks .chips { gap: 6px; } .tiles .chip:not(.plus) { min-height: 58px; } .tiles img { width: 28px; height: 28px; } #join h2 { font-size: 22px; } .says .chip { min-height: 44px; font-size: 14.5px; } }
+@media (max-height: 700px) { .note { padding-inline: 16px; gap: 6px; } .picks, .says-note { max-height: min(68%, calc(100% - var(--kb, 0px) - 120px)); } .picks .go, .says-note .go { margin-inline: -16px; padding-inline: 16px; } .picks .chip { min-height: 40px; padding-block: 4px; font-size: 14.5px; } .picks .chips { gap: 6px; } .tiles .chip:not(.plus) { min-height: 58px; } .tiles img { width: 28px; height: 28px; } #join h2 { font-size: 22px; } .says .chip { min-height: 44px; font-size: 14.5px; } }
 
 /* ---- «عکس من»: the back of my own print, later ---- */
 #mine .stage { align-items: start; }

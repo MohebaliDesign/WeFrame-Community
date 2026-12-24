@@ -51,7 +51,11 @@ const join = buildJoin({
   wall, sound: Sound, guests: () => guests.filter(g => g.id !== me?.id),
   async onadded(g) { me = mine.get(); guests.push(g); wall.prints.find(p => p.guest.slot).guest.rev = g.rev; await hang(); },
   onsaved: g => saved(g),
-  onleft(done) { bar(); if (done && !localStorage.getItem('wf-drag')) { ui.say(t.dragHint); try { localStorage.setItem('wf-drag', '1'); } catch { /* private window */ } } },
+  onleft(done) {
+    bar();
+    // that prints can be moved is worth knowing only now, and only on the wall itself
+    if (done) setTimeout(() => { if (current() || localStorage.getItem('wf-drag')) return; ui.say(t.dragHint); try { localStorage.setItem('wf-drag', '1'); } catch { /* private window */ } }, 900);
+  },
   onsee: id => profile.open(wall.find(id)),
   onmore: () => openMine(),
 });
@@ -60,7 +64,7 @@ const saved = async g => { guests = guests.map(o => (o.id === g.id ? g : o)); aw
 const back = buildMine({
   sound: Sound, guests: () => guests, picture: () => wall.prints.find(p => p.guest.slot).mat.uniforms.uMap.value.image,
   onsaved: saved,
-  async onremoved(id) { guests = guests.filter(g => g.id !== id); me = null; await hang(); ui.say('removed'); },
+  async onremoved(id) { guests = guests.filter(g => g.id !== id); me = null; wall.prints.find(p => p.guest.slot).tag(); await hang(); ui.say('removed'); },
   onchange: edit => join.open(edit),
 });
 
@@ -114,7 +118,7 @@ function controls() {
   m.onclick = () => { Sound.mute(!Sound.muted); paint(); }; paint();
 }
 function hint() {
-  if (localStorage.getItem('wf-hint')) return;
+  if (localStorage.getItem('wf-hint') || draft.get()) return;
   const e = $('#hint');
   e.textContent = t.hint;
   setTimeout(() => e.classList.add('on'), 1500);

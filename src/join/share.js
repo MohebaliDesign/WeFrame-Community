@@ -13,10 +13,13 @@ export async function sharePicture(print) {
   x.fillStyle = v; x.fillRect(0, 0, 1080, 1350);
   // the string, sagging under one print
   const y = t => 214 + Math.sin(t * Math.PI) * 74, step = 6;
-  for (const [dx, dy, a] of [[16, 20, 0.3], [0, 0, 1]]) for (let i = -step; i < 1080 + step; i += step) {
+  x.beginPath();
+  for (let i = -step; i <= 1080 + step; i += step) x.lineTo(i + 14, y(i / 1080) + 20);
+  x.save(); x.strokeStyle = 'rgba(50,28,8,.24)'; x.lineWidth = 13; x.filter = 'blur(5px)'; x.stroke(); x.restore();
+  for (let i = -step; i < 1080 + step; i += step) {
     x.save();
-    x.translate(i + dx, y(i / 1080) + dy); x.rotate(Math.atan2(y((i + 6) / 1080) - y(i / 1080), 6));
-    if (a < 1) { x.fillStyle = `rgba(50,28,8,${a * 0.6})`; x.fillRect(0, -7, step + 1, 14); } else x.drawImage(twine, ((i + 20) * 2) % (twine.width - 20), 0, step * 2 + 2, twine.height, 0, -11, step + 1, 22);
+    x.translate(i, y(i / 1080)); x.rotate(Math.atan2(y((i + 6) / 1080) - y(i / 1080), 6));
+    x.drawImage(twine, ((i + 20) * 2) % (twine.width - 20), 0, step * 2 + 2, twine.height, 0, -11, step + 1, 22);
     x.restore();
   }
   const sheet = print.mat.uniforms.uMap.value.image, w = 660, h = 825;

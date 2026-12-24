@@ -34,7 +34,7 @@ export function photoStage(c) {
   }
   function letter() {
     crop.img = null; art = letterPhoto(c.v.first);
-    c.v.none = true; c.v.photo = art.toDataURL('image/webp', 0.9); c.save();
+    c.v.none = true; c.v.photo = art.toDataURL('image/webp', 0.75); c.save();
     c.paint(); c.hand.develop(); c.sound.paper();
     paint(); c.layout();
   }
@@ -55,6 +55,6 @@ export function photoStage(c) {
     picture: size => (crop.img ? crop.square(size) : art),
     async restore(src) { crop.img = null; art = src ? await load(src).catch(() => null) : null; if (!art) c.v.photo = null; },
     /** The name was changed after its letter had been put on the print. */
-    rename() { if (c.v.none) { art = letterPhoto(c.v.first); c.v.photo = art.toDataURL('image/webp', 0.9); } },
+    rename() { if (c.v.none) { art = letterPhoto(c.v.first); c.v.photo = art.toDataURL('image/webp', 0.75); } },
   };
 }
