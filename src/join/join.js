@@ -163,7 +163,7 @@ export function buildJoin({ wall, sound, guests, onadded, onsaved, onleft, onsee
     await wait(700);
     L.el.removeEventListener('pointerdown', skip);
     if (L.closing || L.el.hidden) return;
-    card = doneCard({ t: t.done, guest, guests: guests(), print: hand.p, sound, see: g => leave(() => onsee(g.id)), more: () => leave(onmore) });
+    card = doneCard({ t: t.done, guest, guests: guests(), print: hand.p, sound, see: g => leave(() => onsee(g.id)), more: () => leave(onmore), grown: () => hand.above(card.offsetTop) });
     L.stage.append(card);
     hand.above(card.offsetTop);
     requestAnimationFrame(() => card?.classList.add('on'));

@@ -1,3 +1,4 @@
+import { h } from '../lib/dom.js';
 import { load, canvas, paper, TITLE, BODY } from '../wall/textures.js';
 import { fa } from '../copy/fa.js';
 
@@ -44,15 +45,20 @@ export async function sharePicture(print) {
   return new File([blob], 'weframe.jpg', { type: 'image/jpeg' });
 }
 
-/** Opens the phone's own share sheet. Without one the picture is saved and the wall's address copied. True when it was that. */
+/** Opens the phone's own share sheet. False where there is none: many browsers inside chat apps, and most computers. */
 export async function share(file, text) {
   const data = { files: [file], text: `${text} ${wallAddress()}` };
-  if (navigator.canShare?.(data)) {
-    try { await navigator.share(data); return false; } catch (e) { if (e.name === 'AbortError') return false; }
-  }
-  const a = document.createElement('a'), url = URL.createObjectURL(file);
-  a.href = url; a.download = file.name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  try { await navigator.clipboard.writeText(data.text); } catch { /* not allowed here; the picture is what counts */ }
-  return true;
+  if (!navigator.canShare?.(data)) return false;
+  try { await navigator.share(data); return true; } catch (e) { return e.name === 'AbortError'; }
+}
+
+/** Copies an address, or shows it to be copied by hand where the browser refuses. */
+export function copyButton({ label, done, url, kind = 'btn paper' }) {
+  const b = h('button', { type: 'button', class: kind, onclick: async () => {
+    try { await navigator.clipboard.writeText(url); b.textContent = done; } catch {
+      const i = h('input', { type: 'text', readonly: true, dir: 'ltr', value: url, 'aria-label': label, onfocus: e => e.target.select() });
+      b.replaceWith(i); i.focus({ preventScroll: true });
+    }
+  } }, label);
+  return b;
 }

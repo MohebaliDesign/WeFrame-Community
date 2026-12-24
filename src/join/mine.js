@@ -1,6 +1,7 @@
 import { h, $ } from '../lib/dom.js';
 import { layer, show, hide } from '../lib/layers.js';
 import { api, mine } from '../lib/api.js';
+import { copyButton } from './share.js';
 import { fa } from '../copy/fa.js';
 import { HALVES, readHalves, writeHalves } from '../copy/openers.js';
 import { LIMITS, TAPES as KEYS, trackId, webLink } from '../../shared/limits.js';
@@ -118,7 +119,7 @@ export function buildMine({ sound, guests, picture, onsaved, onremoved, onchange
 
   function end(sure) {
     const err = h('p', { class: 'err', role: 'alert' });
-    const copy = h('button', { type: 'button', class: 'btn paper', onclick: async () => { const url = mine.link(me); try { await navigator.clipboard.writeText(url); copy.textContent = t.copied; } catch { copy.replaceWith(h('input', { type: 'text', readonly: true, dir: 'ltr', value: url, 'aria-label': t.editLink, onfocus: e => e.target.select() })); } } }, t.editLink);
+    const copy = copyButton({ label: t.editLink, done: t.copied, url: mine.link(me) });
     const gone = sure
       ? [h('p', {}, t.removeSure), h('div', { class: 'go' }, h('button', { type: 'button', class: 'btn paper', onclick: () => end(false) }, t.removeNo), h('button', { type: 'button', class: 'link', onclick: async () => { try { await api.remove(me.id, me.token); mine.set(null); const id = me.id; await hide(L); onremoved(id); } catch { err.textContent = fa.join.err.server; } } }, t.removeYes))]
       : h('button', { type: 'button', class: 'link', onclick: () => { end(true); $('.btn', foot.lastChild).focus({ preventScroll: true }); } }, t.remove);
